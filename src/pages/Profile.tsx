@@ -362,7 +362,7 @@ const Profile = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild aria-label="Volver">
+          <Button variant="ghost" size="icon" asChild aria-label="Volver" className="lg:hidden">
             <Link to={ROUTES.PANEL}>
               <ArrowLeft className="w-5 h-5" />
             </Link>

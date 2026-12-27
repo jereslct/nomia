@@ -49,6 +49,7 @@ export const PERMANENT_ERROR_CODES = new Set([
   "INVALID_TIMESTAMP",
   "QR_EXPIRED",
   "QR_NOT_FOUND",
+  "SELF_GENERATED_QR",
 ]);
 
 export function createOfflineClockItem(params: {

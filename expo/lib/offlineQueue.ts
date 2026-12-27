@@ -51,6 +51,7 @@ const PERMANENT_CODES = new Set([
   "INVALID_TIMESTAMP",
   "QR_EXPIRED",
   "QR_NOT_FOUND",
+  "SELF_GENERATED_QR",
 ]);
 
 function backoffMs(attempts: number): number {

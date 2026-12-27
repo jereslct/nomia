@@ -44,7 +44,7 @@ export default function LoginScreen() {
       >
         <View style={styles.brandBox}>
           <View style={styles.logoBadge}>
-            <Ionicons name="qr-code-outline" size={32} color="#042f2e" />
+            <Ionicons name="qr-code-outline" size={32} color="#082f49" />
           </View>
           <Text style={styles.brand}>Nomia</Text>
           <Text style={styles.subtitle}>
@@ -83,13 +83,13 @@ export default function LoginScreen() {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.button, submitting && styles.buttonDisabled]}
             onPress={handleLogin}
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color="#042f2e" />
+              <ActivityIndicator color="#082f49" />
             ) : (
               <Text style={styles.buttonText}>Ingresar</Text>
             )}
@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: "#042f2e", fontSize: 16, fontWeight: "700" },
+  buttonText: { color: "#082f49", fontSize: 16, fontWeight: "700" },
   helper: { color: theme.muted, fontSize: 12, textAlign: "center", marginTop: 14, lineHeight: 17 },
 });

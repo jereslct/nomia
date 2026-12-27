@@ -136,7 +136,7 @@ export default function MisHorasScreen() {
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <Text style={styles.sectionTitle}>Rechazadas al sincronizar</Text>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={async () => {
                       await clearRejectedScans();
                       setRejected([]);

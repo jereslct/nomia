@@ -69,11 +69,11 @@ function AppGate() {
           <Text style={styles.gateText}>
             Confirmá tu identidad para ingresar rápido y fichar en segundos.
           </Text>
-          <Pressable style={styles.primaryBtn} onPress={() => unlockWithBiometrics()}>
-            <Ionicons name="lock-open-outline" size={18} color="#042f2e" />
+          <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={() => unlockWithBiometrics()}>
+            <Ionicons name="lock-open-outline" size={18} color="#082f49" />
             <Text style={styles.primaryBtnText}>Desbloquear con biometría</Text>
           </Pressable>
-          <Pressable style={styles.ghostBtn} onPress={() => signOut()}>
+          <Pressable accessibilityRole="button" style={styles.ghostBtn} onPress={() => signOut()}>
             <Text style={styles.ghostBtnText}>Usar otra cuenta</Text>
           </Pressable>
         </View>
@@ -89,7 +89,7 @@ function AppGate() {
           <Ionicons name="business-outline" size={52} color={theme.warning} />
           <Text style={styles.gateTitle}>{NEUTRAL_INACTIVE_ORG_TITLE}</Text>
           <Text style={styles.gateText}>{NEUTRAL_INACTIVE_ORG_MESSAGE}</Text>
-          <Pressable style={styles.secondaryBtn} onPress={() => signOut()}>
+          <Pressable accessibilityRole="button" style={styles.secondaryBtn} onPress={() => signOut()}>
             <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
           </Pressable>
         </View>
@@ -101,7 +101,7 @@ function AppGate() {
     <View style={styles.container}>
       {user && pendingOfflineCount > 0 ? (
         <SafeAreaView edges={["top"]} style={styles.bannerWrap}>
-          <Pressable style={styles.banner} onPress={() => syncOfflineNow()}>
+          <Pressable accessibilityRole="button" style={styles.banner} onPress={() => syncOfflineNow()}>
             <Ionicons
               name={syncingOffline ? "sync-outline" : "cloud-offline-outline"}
               size={16}
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  primaryBtnText: { color: "#042f2e", fontWeight: "700", fontSize: 15 },
+  primaryBtnText: { color: "#082f49", fontWeight: "700", fontSize: 15 },
   secondaryBtn: {
     marginTop: 8,
     width: "100%",

@@ -216,7 +216,7 @@ export default function HoyScreen() {
             <Text style={styles.title}>Hoy en mi local</Text>
             <Text style={styles.subtitle}>Estado en tiempo real de tus sucursales</Text>
           </View>
-          <Pressable style={styles.switchBtn} onPress={() => setViewAsEmployee(true)}>
+          <Pressable accessibilityRole="button" style={styles.switchBtn} onPress={() => setViewAsEmployee(true)}>
             <Ionicons name="qr-code-outline" size={16} color={theme.primary} />
             <Text style={styles.switchBtnText}>Fichar</Text>
           </Pressable>
@@ -270,7 +270,7 @@ export default function HoyScreen() {
                       </Text>
                     </View>
                     <View style={styles.actionRow}>
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                         onPress={() => reviewFlagged(rec, true)}
                       >
@@ -278,7 +278,7 @@ export default function HoyScreen() {
                           Aprobar
                         </Text>
                       </Pressable>
-                      <Pressable
+                      <Pressable accessibilityRole="button"
                         style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                         onPress={() => reviewFlagged(rec, false)}
                       >
@@ -300,7 +300,7 @@ export default function HoyScreen() {
                         Entrada abierta desde {formatArDateTime(rec.recorded_at)} hs
                       </Text>
                     </View>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.primarySoft }]}
                       onPress={() => closeForgottenExit(rec)}
                     >

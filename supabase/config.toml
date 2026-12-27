@@ -8,3 +8,15 @@ verify_jwt = false
 
 [functions.validate-qr-scan]
 verify_jwt = false
+
+[functions.mp-create-subscription]
+verify_jwt = false
+
+[functions.mp-webhook]
+verify_jwt = false
+
+[functions.mp-cancel-subscription]
+verify_jwt = false
+
+[functions.kiosk-clock]
+verify_jwt = false

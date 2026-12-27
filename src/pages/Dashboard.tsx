@@ -27,9 +27,11 @@ import {
   Receipt,
   Palmtree,
   AlertTriangle,
+  CreditCard,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
+import { isNativeMobileShell } from "@/lib/billingPlans";
 import QRCode from "react-qr-code";
 import { useAuth } from "@/hooks/useAuth";
 import { useScheduleConfig } from "@/hooks/useScheduleConfig";
@@ -527,6 +529,22 @@ const Dashboard = () => {
                   </CardContent>
                 </Card>
               </Link>
+              {!isNativeMobileShell() && (
+                <Link to={ROUTES.ADMIN_SUSCRIPCION}>
+                  <Card className="glass-card hover-lift cursor-pointer group h-full">
+                    <CardContent className="p-6 flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <CreditCard className="w-7 h-7 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold">Plan y Suscripción</h3>
+                        <p className="text-sm text-muted-foreground">Mercado Pago y Botón de Baja</p>
+                      </div>
+                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    </CardContent>
+                  </Card>
+                </Link>
+              )}
             </>
           ) : (
             <>

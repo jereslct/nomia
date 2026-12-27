@@ -27,6 +27,7 @@ const AdminAbsences = lazy(() => import("./pages/AdminAbsences"));
 const AdminLegajos = lazy(() => import("./pages/AdminLegajos"));
 const AdminPayStubs = lazy(() => import("./pages/AdminPayStubs"));
 const AdminVacations = lazy(() => import("./pages/AdminVacations"));
+const AdminSubscription = lazy(() => import("./pages/AdminSubscription"));
 const History = lazy(() => import("./pages/History"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Absences = lazy(() => import("./pages/Absences"));
@@ -118,6 +119,11 @@ const App = () => (
           <Route path={ROUTES.ADMIN_VACACIONES} element={
             <ProtectedRoute requireAdmin>
               <AdminVacations />
+            </ProtectedRoute>
+          } />
+          <Route path={ROUTES.ADMIN_SUSCRIPCION} element={
+            <ProtectedRoute requireAdmin>
+              <AdminSubscription />
             </ProtectedRoute>
           } />
           <Route path={ROUTES.EMPLEADO} element={

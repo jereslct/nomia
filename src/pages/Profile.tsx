@@ -6,7 +6,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Camera, Loader2, Save, User, Check, X, Shield, Briefcase, KeyRound, CheckCircle, AlertCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  Camera,
+  Loader2,
+  Save,
+  User,
+  Check,
+  X,
+  Shield,
+  ShieldCheck,
+  Briefcase,
+  KeyRound,
+  CheckCircle,
+  AlertCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -491,6 +505,54 @@ const Profile = () => {
             <Button onClick={handleChangePassword} disabled={isChangingPassword || !newPassword || !confirmPassword} variant="outline" className="w-full">
               {isChangingPassword ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Cambiando...</> : <><KeyRound className="w-4 h-4 mr-2" /> Cambiar Contraseña</>}
             </Button>
+          </CardContent>
+        </Card>
+
+        {/* Privacy & Law 25.326 Card (No billing info ever shown to employees) */}
+        <Card className="glass-card mt-6">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-success" />
+              Tu privacidad en Nomia (Ley 25.326)
+            </CardTitle>
+            <CardDescription>
+              Transparencia total sobre qué datos se registran cuando fichás
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-start justify-between gap-4 p-3 rounded-xl bg-muted/50">
+              <div>
+                <p className="font-medium">Ubicación GPS</p>
+                <p className="text-xs text-muted-foreground">
+                  Solo puntual durante 1 segundo al escanear un Cartel QR. Cero rastreo 24/7 en segundo plano.
+                </p>
+              </div>
+              <Badge variant="outline" className="bg-success/10 text-success border-success/30 shrink-0">
+                Solo al fichar
+              </Badge>
+            </div>
+            <div className="flex items-start justify-between gap-4 p-3 rounded-xl bg-muted/50">
+              <div>
+                <p className="font-medium">Micrófono y audio</p>
+                <p className="text-xs text-muted-foreground">
+                  Nunca se solicita ni se graba audio en ningún momento.
+                </p>
+              </div>
+              <Badge variant="outline" className="shrink-0">
+                Desactivado
+              </Badge>
+            </div>
+            <div className="flex items-start justify-between gap-4 p-3 rounded-xl bg-muted/50">
+              <div>
+                <p className="font-medium">Tus horas y comprobantes</p>
+                <p className="text-xs text-muted-foreground">
+                  Tenés acceso permanente a tu historial, horas extras, recibos, vacaciones y certificados.
+                </p>
+              </div>
+              <Link to={ROUTES.HISTORIAL} className="shrink-0">
+                <Button variant="outline" size="sm" className="h-7 text-xs">Ver horas</Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </main>

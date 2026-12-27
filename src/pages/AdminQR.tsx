@@ -3,7 +3,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, RefreshCw, Clock, Copy, Check, Loader2, Shield, MapPin, Timer, Maximize, Minimize } from "lucide-react";
+import { ArrowLeft, RefreshCw, Clock, Copy, Check, Loader2, Shield, MapPin, Timer, Maximize, Minimize, KeyRound, QrCode, CheckCircle2, Delete } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +37,13 @@ const AdminQR = () => {
   const [isLoadingLocations, setIsLoadingLocations] = useState(true);
   const [durationSeconds, setDurationSeconds] = useState(30);
   const [kioskMode, setKioskMode] = useState(false);
+  const [kioskTab, setKioskTab] = useState<"qr" | "pin">("qr");
+  const [kioskPinInput, setKioskPinInput] = useState("");
+  const [kioskSubmitting, setKioskSubmitting] = useState(false);
+  const [kioskFeedback, setKioskFeedback] = useState<{ name: string; label: string; time: string } | null>(null);
+  const [kioskExitPin, setKioskExitPin] = useState("");
+  const [exitPinDialogOpen, setExitPinDialogOpen] = useState(false);
+  const [exitPinAttempt, setExitPinAttempt] = useState("");
   const kioskContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -219,6 +228,11 @@ const AdminQR = () => {
 
   const toggleKioskMode = () => {
     const entering = !kioskMode;
+    if (!entering && kioskExitPin.trim().length >= 4) {
+      setExitPinAttempt("");
+      setExitPinDialogOpen(true);
+      return;
+    }
     setKioskMode(entering);
     if (entering) {
       kioskContainerRef.current?.requestFullscreen?.().catch(() => {
@@ -226,6 +240,57 @@ const AdminQR = () => {
       });
     } else {
       document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const confirmExitKiosk = () => {
+    if (exitPinAttempt === kioskExitPin) {
+      setExitPinDialogOpen(false);
+      setKioskMode(false);
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      toast({ title: "PIN incorrecto", description: "Ingresá el PIN de encargado para salir.", variant: "destructive" });
+    }
+  };
+
+  const handleKioskClockSubmit = async () => {
+    if (!locationId || kioskPinInput.trim().length < 4) return;
+    setKioskSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("kiosk-clock", {
+        body: {
+          location_id: locationId,
+          identifier: kioskPinInput.trim(),
+          desired_event: "auto",
+          request_id: crypto.randomUUID(),
+        },
+      });
+
+      if (error || !data?.success) {
+        const msg =
+          (data as { error?: string } | null)?.error ||
+          "No se encontró un empleado con ese DNI o PIN en esta sucursal.";
+        toast({ title: "No se pudo fichar", description: msg, variant: "destructive" });
+        return;
+      }
+
+      const rec = data as { employee_name?: string; record_type?: string; recorded_at?: string };
+      const label =
+        rec.record_type === "entrada"
+          ? "Entrada"
+          : rec.record_type === "pausa_inicio"
+            ? "Inicio de pausa"
+            : rec.record_type === "pausa_fin"
+              ? "Fin de pausa"
+              : "Salida";
+      const time = rec.recorded_at
+        ? new Date(rec.recorded_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
+        : "";
+      setKioskFeedback({ name: rec.employee_name || "Empleado", label, time });
+      setKioskPinInput("");
+      setTimeout(() => setKioskFeedback(null), 3500);
+    } finally {
+      setKioskSubmitting(false);
     }
   };
 
@@ -272,36 +337,154 @@ const AdminQR = () => {
           </div>
         )}
 
-        <div className="flex flex-col items-center gap-8">
-          <h1 className="text-2xl font-bold text-foreground">Escanea para registrar asistencia</h1>
+        <div className="flex flex-col items-center gap-6 w-full max-w-md px-4">
+          {/* Dual Mode Switch: Rotating QR vs DNI/PIN Backup */}
+          <div className="flex gap-2 p-1 rounded-2xl bg-muted border border-border w-full">
+            <Button
+              type="button"
+              variant={kioskTab === "qr" ? "default" : "ghost"}
+              className="flex-1 gap-2"
+              onClick={() => setKioskTab("qr")}
+            >
+              <QrCode className="w-4 h-4" />
+              QR Dinámico
+            </Button>
+            <Button
+              type="button"
+              variant={kioskTab === "pin" ? "default" : "ghost"}
+              className="flex-1 gap-2"
+              onClick={() => setKioskTab("pin")}
+            >
+              <KeyRound className="w-4 h-4" />
+              Sin celular (DNI/PIN)
+            </Button>
+          </div>
 
-          {qrValue ? (
-            <div className="relative">
-              <div className="bg-card p-10 rounded-3xl shadow-2xl">
-                <QRCode
-                  value={qrValue}
-                  size={400}
-                  style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-                  bgColor="hsl(var(--card))"
-                  fgColor="hsl(var(--foreground))"
-                />
+          {kioskTab === "qr" ? (
+            <>
+              <h1 className="text-2xl font-bold text-foreground text-center">Escanea para registrar asistencia</h1>
+
+              {qrValue ? (
+                <div className="relative">
+                  <div className="bg-card p-10 rounded-3xl shadow-2xl">
+                    <QRCode
+                      value={qrValue}
+                      size={360}
+                      style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+                      bgColor="hsl(var(--card))"
+                      fgColor="hsl(var(--foreground))"
+                    />
+                  </div>
+                  <div className={`absolute -top-4 left-1/2 -translate-x-1/2 px-6 py-2 rounded-full bg-card shadow-lg border border-border flex items-center gap-2 ${getTimeColor()}`}>
+                    <Clock className="w-5 h-5" />
+                    <span className="font-mono font-bold text-xl">{formatTime(timeLeft)}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="w-[360px] h-[360px] flex items-center justify-center">
+                  <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 text-success">
+                <Shield className="w-5 h-5" />
+                <span className="text-sm font-medium">Auto-regeneración activa</span>
               </div>
-              <div className={`absolute -top-4 left-1/2 -translate-x-1/2 px-6 py-2 rounded-full bg-card shadow-lg border border-border flex items-center gap-2 ${getTimeColor()}`}>
-                <Clock className="w-5 h-5" />
-                <span className="font-mono font-bold text-xl">{formatTime(timeLeft)}</span>
-              </div>
-            </div>
+            </>
           ) : (
-            <div className="w-[400px] h-[400px] flex items-center justify-center">
-              <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            <div className="w-full space-y-4">
+              {kioskFeedback ? (
+                <div className="rounded-3xl bg-success/15 border border-success/40 p-8 text-center space-y-2">
+                  <CheckCircle2 className="w-14 h-14 text-success mx-auto" />
+                  <p className="text-2xl font-black text-success">¡Listo, {kioskFeedback.name}!</p>
+                  <p className="text-base font-medium">{kioskFeedback.label} · {kioskFeedback.time}</p>
+                </div>
+              ) : (
+                <>
+                  <div className="text-center space-y-1">
+                    <h1 className="text-2xl font-bold">Fichá con tu DNI o PIN</h1>
+                    <p className="text-sm text-muted-foreground">Respaldo cuando te quedaste sin batería o datos</p>
+                  </div>
+                  <Input
+                    value={kioskPinInput}
+                    readOnly
+                    placeholder="DNI o PIN (4 a 10 dígitos)"
+                    className="h-14 text-center text-2xl font-mono tracking-widest"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
+                      <Button
+                        key={digit}
+                        type="button"
+                        variant="outline"
+                        className="h-14 text-xl font-bold"
+                        onClick={() => setKioskPinInput((prev) => (prev.length < 12 ? prev + digit : prev))}
+                      >
+                        {digit}
+                      </Button>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-14 text-sm"
+                      onClick={() => setKioskPinInput("")}
+                    >
+                      Limpiar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-14 text-xl font-bold"
+                      onClick={() => setKioskPinInput((prev) => (prev.length < 12 ? prev + "0" : prev))}
+                    >
+                      0
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-14"
+                      aria-label="Borrar"
+                      onClick={() => setKioskPinInput((prev) => prev.slice(0, -1))}
+                    >
+                      <Delete className="w-5 h-5" />
+                    </Button>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="hero"
+                    size="xl"
+                    className="w-full h-14 text-lg"
+                    disabled={kioskSubmitting || kioskPinInput.length < 4}
+                    onClick={handleKioskClockSubmit}
+                  >
+                    {kioskSubmitting ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
+                    Registrar fichada
+                  </Button>
+                </>
+              )}
             </div>
           )}
-
-          <div className="flex items-center gap-2 text-success">
-            <Shield className="w-5 h-5" />
-            <span className="text-sm font-medium">Auto-regeneración activa</span>
-          </div>
         </div>
+
+        <Dialog open={exitPinDialogOpen} onOpenChange={setExitPinDialogOpen}>
+          <DialogContent className="sm:max-w-xs">
+            <DialogHeader>
+              <DialogTitle>Salir del Modo Kiosko</DialogTitle>
+              <DialogDescription>Ingresá el PIN de encargado para desbloquear la pantalla.</DialogDescription>
+            </DialogHeader>
+            <Input
+              type="password"
+              value={exitPinAttempt}
+              onChange={(e) => setExitPinAttempt(e.target.value)}
+              placeholder="PIN"
+              className="text-center font-mono text-lg"
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setExitPinDialogOpen(false)}>Cancelar</Button>
+              <Button onClick={confirmExitKiosk}>Salir</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
@@ -454,6 +637,21 @@ const AdminQR = () => {
                 </Button>
               </div>
 
+              {/* Kiosk Exit PIN (optional) */}
+              <div className="space-y-1.5">
+                <label htmlFor="kiosk-exit-pin" className="text-xs text-muted-foreground">
+                  PIN de encargado para salir del Kiosko (opcional, 4+ dígitos)
+                </label>
+                <Input
+                  id="kiosk-exit-pin"
+                  type="password"
+                  value={kioskExitPin}
+                  onChange={(e) => setKioskExitPin(e.target.value)}
+                  placeholder="Ej: 1234"
+                  className="font-mono"
+                />
+              </div>
+
               {/* Kiosk Mode Button */}
               <Button
                 variant="outline"
@@ -462,7 +660,7 @@ const AdminQR = () => {
                 disabled={!qrValue}
               >
                 <Maximize className="w-4 h-4" />
-                Modo Kiosko
+                Modo Kiosko (QR + Respaldo DNI/PIN)
               </Button>
             </CardContent>
           </Card>

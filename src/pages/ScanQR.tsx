@@ -1,20 +1,22 @@
 import { Seo } from "@/components/Seo";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Camera, CheckCircle, XCircle, Loader2, Copy, Check, Shield } from "lucide-react";
+import { ArrowLeft, Camera, CheckCircle, XCircle, Loader2, Copy, Check, Shield, AlertTriangle, Pause } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
-import { useQrScanner } from "@/hooks/useQrScanner";
+import { useQrScanner, type DesiredScanEvent } from "@/hooks/useQrScanner";
 
 const ScanQR = () => {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const [desiredEvent, setDesiredEvent] = useState<DesiredScanEvent>("auto");
 
   const scanner = useQrScanner({
     elementId: "qr-reader",
+    desiredEvent,
     onSuccess: () => {
       setTimeout(() => navigate(ROUTES.PANEL), 3000);
     },
@@ -51,7 +53,30 @@ const ScanQR = () => {
             <CardTitle>Escanea el código QR</CardTitle>
             <CardDescription>Apunta la cámara hacia el código QR del administrador</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
+            {/* Optional quick action selector for split shifts / pauses */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: "auto", label: "Auto" },
+                  { id: "pausa_inicio", label: "Pausa" },
+                  { id: "pausa_fin", label: "Volver" },
+                ] as { id: DesiredScanEvent; label: string }[]
+              ).map((opt) => (
+                <Button
+                  key={opt.id}
+                  type="button"
+                  size="sm"
+                  variant={desiredEvent === opt.id ? "default" : "outline"}
+                  className="text-xs h-8"
+                  onClick={() => setDesiredEvent(opt.id)}
+                >
+                  {opt.id !== "auto" && <Pause className="w-3 h-3 mr-1" />}
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+
             <div className="relative aspect-square rounded-2xl overflow-hidden bg-foreground/5">
               {scanner.status === "idle" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
@@ -72,13 +97,41 @@ const ScanQR = () => {
                 </>
               )}
               {scanner.status === "success" && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-success/10 animate-scale-in">
-                  <div className="w-20 h-20 rounded-full bg-success flex items-center justify-center">
-                    <CheckCircle className="w-10 h-10 text-success-foreground" />
+                <div
+                  className={`absolute inset-0 flex flex-col items-center justify-center gap-4 animate-scale-in p-4 ${
+                    scanner.verificationStatus === "flagged" ? "bg-warning/15" : "bg-success/10"
+                  }`}
+                >
+                  <div
+                    className={`w-20 h-20 rounded-full flex items-center justify-center ${
+                      scanner.verificationStatus === "flagged" ? "bg-warning" : "bg-success"
+                    }`}
+                  >
+                    {scanner.verificationStatus === "flagged" ? (
+                      <AlertTriangle className="w-10 h-10 text-warning-foreground" />
+                    ) : (
+                      <CheckCircle className="w-10 h-10 text-success-foreground" />
+                    )}
                   </div>
-                  <div className="text-center">
-                    <p className="font-semibold text-success">¡{scanner.recordType === "entrada" ? "Entrada" : "Salida"} registrada!</p>
-                    <p className="text-sm text-muted-foreground">Redirigiendo...</p>
+                  <div className="text-center space-y-1">
+                    <p
+                      className={`font-semibold ${
+                        scanner.verificationStatus === "flagged" ? "text-warning" : "text-success"
+                      }`}
+                    >
+                      {scanner.recordType === "entrada"
+                        ? "¡Entrada registrada!"
+                        : scanner.recordType === "pausa_inicio"
+                          ? "Pausa iniciada"
+                          : scanner.recordType === "pausa_fin"
+                            ? "Vuelta de pausa registrada"
+                            : "¡Salida registrada!"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {scanner.verificationStatus === "flagged"
+                        ? "Sin señal GPS óptima — queda para aprobación del encargado en 1 toque."
+                        : "Redirigiendo..."}
+                    </p>
                   </div>
                 </div>
               )}

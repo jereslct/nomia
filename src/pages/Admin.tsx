@@ -32,7 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { ArrowLeft, QrCode, RefreshCw, Users, Clock, MapPin, Loader2, BarChart3, UserX, ClipboardPen, LogIn, LogOut, AlertTriangle, FolderOpen, Receipt, Palmtree, ChevronRight } from "lucide-react";
+import { ArrowLeft, QrCode, RefreshCw, Users, Clock, MapPin, Loader2, BarChart3, UserX, ClipboardPen, LogIn, LogOut, AlertTriangle, FolderOpen, Receipt, Palmtree, ChevronRight, ShieldCheck, CheckCircle2, Store } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -167,6 +167,10 @@ const Admin = () => {
   const [allOrgs, setAllOrgs] = useState<{ id: string; name: string }[]>([]);
   const [allOrgEmployees, setAllOrgEmployees] = useState<{ user_id: string; full_name: string; org_id: string }[]>([]);
   const [manualOrgFilter, setManualOrgFilter] = useState<string>("all");
+  const [auditEvents, setAuditEvents] = useState<{ id: string; event: string; created_at: string }[]>([]);
+  const [openOver12h, setOpenOver12h] = useState<{ user_id: string; name: string; entryAt: string; location_id: string }[]>([]);
+  const [branchOpeningMap, setBranchOpeningMap] = useState<Map<string, string>>(new Map());
+  const [closingUserId, setClosingUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
@@ -481,6 +485,43 @@ const Admin = () => {
       }
 
       processRecords(recordsWithProfiles as AttendanceRecord[], allMembersMap, dateKey, assignedShiftByUser);
+
+      // Compute branch opening times and open shifts > 12h (owner alert tray)
+      const opening = new Map<string, string>();
+      const byUserOpen = new Map<string, AttendanceRecord[]>();
+      for (const r of recordsWithProfiles) {
+        if (r.record_type === "entrada" && toOrgDateKey(r.recorded_at) === dateKey && !opening.has(r.location_id)) {
+          opening.set(r.location_id, formatTime(r.recorded_at));
+        }
+        if (!byUserOpen.has(r.user_id)) byUserOpen.set(r.user_id, []);
+        byUserOpen.get(r.user_id)!.push(r as AttendanceRecord);
+      }
+      setBranchOpeningMap(opening);
+
+      const overdue: { user_id: string; name: string; entryAt: string; location_id: string }[] = [];
+      const nowMs = Date.now();
+      byUserOpen.forEach((recs, uid) => {
+        const { openEntry } = pairAttendanceSessions(recs, 24, nowMs);
+        if (openEntry && nowMs - new Date(openEntry.recorded_at).getTime() >= 12 * 3600_000) {
+          overdue.push({
+            user_id: uid,
+            name: openEntry.profiles?.full_name || allMembersMap.get(uid)?.full_name || `Usuario ${uid.slice(0, 8)}`,
+            entryAt: openEntry.recorded_at,
+            location_id: openEntry.location_id,
+          });
+        }
+      });
+      setOpenOver12h(overdue);
+
+      if (resolvedOrgId) {
+        const { data: logs } = await supabase
+          .from("security_audit_events")
+          .select("id, event, created_at")
+          .eq("organization_id", resolvedOrgId)
+          .order("created_at", { ascending: false })
+          .limit(12);
+        setAuditEvents((logs || []) as { id: string; event: string; created_at: string }[]);
+      }
     } catch (error) {
       console.error("Error:", error);
     } finally {
@@ -639,6 +680,33 @@ const Admin = () => {
     return employees.filter((e) => e.status === statusFilter);
   }, [employees, statusFilter]);
 
+  const handleQuickCloseForgottenExit = async (item: { user_id: string; name: string; location_id: string }) => {
+    setClosingUserId(item.user_id);
+    try {
+      const nowIso = new Date().toISOString();
+      const { error } = await supabase.from("attendance_records").insert({
+        user_id: item.user_id,
+        location_id: item.location_id,
+        record_type: "salida",
+        recorded_at: nowIso,
+      });
+      if (error) throw error;
+      toast({
+        title: "Salida cerrada",
+        description: `Se registró la salida pendiente de ${item.name}.`,
+      });
+      fetchTodayAttendance();
+    } catch {
+      toast({
+        title: "Error",
+        description: "No se pudo cerrar la salida pendiente.",
+        variant: "destructive",
+      });
+    } finally {
+      setClosingUserId(null);
+    }
+  };
+
   const pieData = useMemo(() => {
     const data = [
       { name: "En Horario", value: presentCount, key: "presente" },
@@ -776,6 +844,67 @@ const Admin = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Hoy en mis locales (Multi-branch opening semaphore) */}
+        {locations.length > 0 && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {locations.map((loc) => {
+              const firstEntryTime = branchOpeningMap.get(loc.id);
+              return (
+                <Card key={loc.id} className="glass-card">
+                  <CardContent className="p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${firstEntryTime ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}>
+                        <Store className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate">{loc.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {firstEntryTime ? `Abierto · 1ª entrada ${firstEntryTime}` : "Sin apertura registrada hoy"}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className={firstEntryTime ? "bg-success/10 text-success border-success/30 shrink-0" : "bg-warning/10 text-warning border-warning/30 shrink-0"}>
+                      {firstEntryTime ? "Abierto" : "Pendiente"}
+                    </Badge>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Alert Tray: Forgotten exits (>12h) resolvable in 1 tap */}
+        {openOver12h.length > 0 && (
+          <Card className="border-warning/40 bg-warning/5">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2 text-warning">
+                <AlertTriangle className="w-5 h-5" />
+                Alertas para resolver en 1 toque ({openOver12h.length})
+              </CardTitle>
+              <CardDescription>Turnos abiertos por más de 12 horas (posible olvido de salida)</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {openOver12h.map((item) => (
+                <div key={item.user_id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-background border border-border">
+                  <div className="text-sm">
+                    <p className="font-semibold">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">Entrada abierta desde {formatTime(item.entryAt)}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={closingUserId === item.user_id}
+                    onClick={() => handleQuickCloseForgottenExit(item)}
+                  >
+                    {closingUserId === item.user_id ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <CheckCircle2 className="w-4 h-4 mr-1.5 text-success" />}
+                    Cerrar salida ahora
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Attendance Chart */}
         {totalCount > 0 && (
@@ -945,6 +1074,29 @@ const Admin = () => {
             )}
           </CardContent>
         </Card>
+        {/* Immutable Audit Log (read-only) */}
+        {auditEvents.length > 0 && (
+          <Card className="glass-card">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-primary" />
+                Historial Inmutable de Auditoría
+              </CardTitle>
+              <CardDescription>Últimos eventos registrados por el servidor (solo lectura)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {auditEvents.map((ev) => (
+                  <div key={ev.id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-muted/40 text-xs">
+                    <span className="font-mono font-medium">{ev.event}</span>
+                    <span className="text-muted-foreground">{new Date(ev.created_at).toLocaleString("es-AR")}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Manual Registration Dialog */}
         <Dialog open={manualDialogOpen} onOpenChange={setManualDialogOpen} modal={false}>
           <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>

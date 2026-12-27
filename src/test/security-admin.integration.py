@@ -21,9 +21,7 @@ async def main():
     r=await s.from('user_roles').update({role:'user'}).eq('user_id',user.id);check(!!r.error,'roles no editables desde cliente');
     r=await s.functions.invoke('generate-secure-qr',{body:{location_id:LB,duration_seconds:30}});check(r.error?.context?.status===403,'QR de otra organización rechazado');
     r=await s.functions.invoke('generate-secure-qr',{body:{location_id:LA,duration_seconds:300}});check(!r.error&&r.data?.qr_code?.startsWith('nomia:'),'QR autorizado generado');const qr=r.data.qr_code;
-    const req=crypto.randomUUID();r=await s.functions.invoke('validate-qr-scan',{body:{qr_code:qr,request_id:req,force_reentry:true}});check(!r.error&&r.data?.success,'fichaje firmado autorizado: '+(r.data?.code||r.error?.message||''));const ts=r.data.recorded_at;
-    const both=await Promise.all([1,2].map(()=>s.functions.invoke('validate-qr-scan',{body:{qr_code:qr,request_id:req,force_reentry:true}})));check(both.every(x=>!x.error&&x.data.success&&x.data.recorded_at===ts),'reintentos concurrentes sin duplicar fichajes');
-    r=await s.from('attendance_records').select('id',{count:'exact'}).eq('user_id',user.id).eq('request_id',req);check(r.count===1,'un solo registro por solicitud');
+    r=await s.functions.invoke('validate-qr-scan',{body:{qr_code:qr,request_id:crypto.randomUUID(),force_reentry:true}});check(r.error?.context?.status===403,'QR generado por la misma cuenta rechazado');
     r=await s.functions.invoke('validate-qr-scan',{body:{qr_code:{bad:'input'}}});check(r.error?.context?.status===400,'tipo inválido rechazado');
     r=await s.functions.invoke('validate-qr-scan',{body:{qr_code:qr.slice(0,-1)+(qr.endsWith('A')?'B':'A')}});check(r.error?.context?.status===400,'firma alterada rechazada');
     r=await s.from('vacation_balances').upsert({organization_id:A,user_id:user.id,year:2026,total_days:10,used_days:0},{onConflict:'user_id,organization_id,year'}).select('id').single();check(!r.error,'saldo sintético creado');const balance=r.data.id;

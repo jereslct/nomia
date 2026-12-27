@@ -45,7 +45,7 @@ async function callFlexibleAttendance(
     "record_flexible_attendance",
     params,
   );
-  // Graceful degradation if migration 0011 (_recorded_at) is not yet applied in cloud
+  // Graceful degradation if migration 0012 (_recorded_at) is not yet applied in cloud
   if (error && "_recorded_at" in params) {
     const withoutRecordedAt = { ...params };
     delete withoutRecordedAt._recorded_at;
@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
 
     let qrQuery = admin
       .from("qr_codes")
-      .select("id, location_id")
+      .select("id, location_id, created_by")
       .eq("code", body.qr_code);
 
     if (!qrWindow.usedOfflineWindow) {
@@ -189,6 +189,15 @@ Deno.serve(async (req) => {
 
     if (error || !qr || qr.location_id !== parts[1]) {
       throw new HttpError(400, "Código QR no válido", "QR_NOT_FOUND");
+    }
+
+    // A QR proves presence only when someone else displayed it
+    if (qr.created_by === user.id) {
+      throw new HttpError(
+        403,
+        "No podés fichar con un QR generado desde tu propia cuenta.",
+        "SELF_GENERATED_QR",
+      );
     }
 
     // Offline delayed dynamic QR scan: preserve original capture timestamp and flag for manager review

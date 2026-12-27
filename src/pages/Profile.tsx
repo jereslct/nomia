@@ -369,7 +369,7 @@ const Profile = () => {
           </Button>
           <div>
             <h1 className="font-bold text-lg">Mi Perfil</h1>
-            <p className="text-xs text-muted-foreground">Edita tu información personal</p>
+            <p className="text-xs text-muted-foreground">Editá tu información personal</p>
           </div>
         </div>
       </header>
@@ -496,7 +496,7 @@ const Profile = () => {
                   <AlertCircle className="w-5 h-5 text-warning shrink-0" />
                   <div>
                     <p className="text-sm font-medium text-warning">Correo no verificado</p>
-                    <p className="text-xs text-muted-foreground">Revisa tu bandeja de entrada para verificar tu correo</p>
+                    <p className="text-xs text-muted-foreground">Revisá tu bandeja de entrada para verificar tu correo</p>
                   </div>
                 </>
               )}

@@ -111,12 +111,12 @@ const PayStubs = () => {
                               {stub.downloaded_at ? (
                                 <Badge
                                   variant="secondary"
-                                  className="bg-green-100 text-green-700 text-xs"
+                                  className="bg-success/10 text-success text-xs"
                                 >
                                   Descargado
                                 </Badge>
                               ) : (
-                                <Badge className="bg-blue-100 text-blue-700 text-xs">
+                                <Badge className="bg-primary/10 text-primary text-xs">
                                   Nuevo
                                 </Badge>
                               )}

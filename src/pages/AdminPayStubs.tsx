@@ -242,8 +242,8 @@ const AdminPayStubs = () => {
         <div className="grid gap-4 sm:grid-cols-3 mb-6">
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="rounded-full bg-blue-100 p-2">
-                <BarChart3 className="h-5 w-5 text-blue-600" />
+              <div className="rounded-full bg-primary/10 p-2">
+                <BarChart3 className="h-5 w-5 text-primary" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.total}</p>
@@ -253,8 +253,8 @@ const AdminPayStubs = () => {
           </Card>
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="rounded-full bg-green-100 p-2">
-                <CheckCircle className="h-5 w-5 text-green-600" />
+              <div className="rounded-full bg-success/10 p-2">
+                <CheckCircle className="h-5 w-5 text-success" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.downloaded}</p>
@@ -264,8 +264,8 @@ const AdminPayStubs = () => {
           </Card>
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="rounded-full bg-amber-100 p-2">
-                <Clock className="h-5 w-5 text-amber-600" />
+              <div className="rounded-full bg-warning/10 p-2">
+                <Clock className="h-5 w-5 text-warning" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.pending}</p>
@@ -368,7 +368,7 @@ const AdminPayStubs = () => {
                         </TableCell>
                         <TableCell>
                           {stub.downloaded_at ? (
-                            <span className="text-sm text-green-600">
+                            <span className="text-sm text-success">
                               {new Date(stub.downloaded_at).toLocaleDateString(
                                 "es-AR"
                               )}
@@ -376,7 +376,7 @@ const AdminPayStubs = () => {
                           ) : (
                             <Badge
                               variant="secondary"
-                              className="bg-amber-100 text-amber-700"
+                              className="bg-warning/10 text-warning"
                             >
                               Pendiente
                             </Badge>
@@ -390,7 +390,7 @@ const AdminPayStubs = () => {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(stub.id)}
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

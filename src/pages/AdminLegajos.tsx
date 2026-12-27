@@ -248,7 +248,7 @@ export default function AdminLegajos() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-yellow-600">{stats.pending}</p>
+              <p className="text-2xl font-bold text-warning">{stats.pending}</p>
             </CardContent>
           </Card>
           <Card>
@@ -381,7 +381,7 @@ export default function AdminLegajos() {
                               title="Aprobar"
                               onClick={() => handleStatusChange(doc.id, "approved")}
                             >
-                              <CheckCircle className="h-4 w-4 text-green-600" />
+                              <CheckCircle className="h-4 w-4 text-success" />
                             </Button>
                           )}
                           {doc.status !== "rejected" && (
@@ -391,7 +391,7 @@ export default function AdminLegajos() {
                               title="Rechazar"
                               onClick={() => handleStatusChange(doc.id, "rejected")}
                             >
-                              <XCircle className="h-4 w-4 text-red-600" />
+                              <XCircle className="h-4 w-4 text-destructive" />
                             </Button>
                           )}
                         </div>
@@ -467,7 +467,7 @@ export default function AdminLegajos() {
                       setSelectedDoc(null);
                     }}
                   >
-                    <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                    <CheckCircle className="h-4 w-4 mr-2 text-success" />
                     Aprobar
                   </Button>
                 )}
@@ -479,7 +479,7 @@ export default function AdminLegajos() {
                       setSelectedDoc(null);
                     }}
                   >
-                    <XCircle className="h-4 w-4 mr-2 text-red-600" />
+                    <XCircle className="h-4 w-4 mr-2 text-destructive" />
                     Rechazar
                   </Button>
                 )}

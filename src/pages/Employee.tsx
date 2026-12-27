@@ -106,7 +106,7 @@ const Employee = () => {
       setCurrentStatus({
         isWorking,
         location: isWorking ? (openLocation?.name || "Sin ubicación") : null,
-        entryTime: isWorking && lastEntryTimestamp ? lastEntryTimestamp.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : null,
+        entryTime: isWorking && lastEntryTimestamp ? lastEntryTimestamp.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : null,
         entryTimestamp: lastEntryTimestamp,
         hoursWorked: Math.floor(completedMinutes / 60),
         minutesWorked: Math.round(completedMinutes % 60),
@@ -273,7 +273,7 @@ const Employee = () => {
             Escanear QR
           </Button>
           <p className="text-center text-xs text-muted-foreground mt-3">
-            Escanea el código QR para {currentStatus.isWorking ? "marcar salida" : "marcar entrada"}
+            Escaneá el código QR para {currentStatus.isWorking ? "marcar salida" : "marcar entrada"}
           </p>
         </div>
       </main>
@@ -290,7 +290,7 @@ const Employee = () => {
                   <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center animate-pulse-glow">
                     <ScanLine className="w-10 h-10 text-primary-foreground" />
                   </div>
-                  <p className="text-sm text-muted-foreground text-center">Presiona para activar la cámara y escanear el código QR</p>
+                  <p className="text-sm text-muted-foreground text-center">Tocá para activar la cámara y escanear el código QR</p>
                   <Button variant="hero" size="lg" onClick={scanner.startScanning} disabled={scanner.isInitializing} className="mt-2">
                     {scanner.isInitializing ? <><Loader2 className="w-5 h-5 animate-spin" />Iniciando...</> : <><ScanLine className="w-5 h-5" />Activar Cámara</>}
                   </Button>
@@ -324,7 +324,7 @@ const Employee = () => {
                     <p className="text-sm text-muted-foreground mt-1">
                       {scanner.verificationStatus === "flagged"
                         ? "Con alerta de ubicación — queda para aprobación en 1 toque"
-                        : new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+                        : new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                     </p>
                   </div>
                 </div>
@@ -336,7 +336,7 @@ const Employee = () => {
                   </div>
                   <div className="text-center">
                     <p className="font-semibold text-destructive">Error</p>
-                    <p className="text-sm text-muted-foreground px-4">{scanner.errorMessage || "Verifica los permisos de cámara"}</p>
+                    <p className="text-sm text-muted-foreground px-4">{scanner.errorMessage || "Revisá los permisos de cámara"}</p>
                   </div>
                   <Button variant="outline" onClick={scanner.reset} className="mt-2">Reintentar</Button>
                 </div>
@@ -348,7 +348,7 @@ const Employee = () => {
               </Button>
             )}
             <div className="text-center text-xs text-muted-foreground max-w-sm mx-auto">
-              Apunta la cámara hacia el código QR mostrado por el administrador
+              Apuntá la cámara hacia el código QR mostrado por el administrador
             </div>
           </div>
         </DialogContent>

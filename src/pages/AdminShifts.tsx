@@ -126,7 +126,7 @@ const AdminShifts = () => {
       return;
     }
     if (formData.active_days.length === 0) {
-      toast({ title: "Error", description: "Selecciona al menos un día activo", variant: "destructive" });
+      toast({ title: "Error", description: "Seleccioná al menos un día activo", variant: "destructive" });
       return;
     }
 
@@ -181,7 +181,7 @@ const AdminShifts = () => {
             </Link>
             <div>
               <h1 className="font-bold text-lg">Gestión de Turnos</h1>
-              <p className="text-xs text-muted-foreground">Configura horarios y días laborables</p>
+              <p className="text-xs text-muted-foreground">Configurá horarios y días laborables</p>
             </div>
           </div>
           <Button onClick={openCreateDialog}>
@@ -198,7 +198,7 @@ const AdminShifts = () => {
               <Clock className="w-16 h-16 mx-auto mb-4 text-muted-foreground/40" />
               <h3 className="text-lg font-semibold mb-2">Sin turnos configurados</h3>
               <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                Crea tu primer turno para definir los horarios de entrada y salida de tus empleados.
+                Creá tu primer turno para definir los horarios de entrada y salida de tus empleados.
               </p>
               <Button onClick={openCreateDialog}>
                 <Plus className="w-4 h-4 mr-2" />

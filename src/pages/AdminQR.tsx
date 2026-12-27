@@ -90,7 +90,7 @@ const AdminQR = () => {
       if (!orgId) {
         toast({
           title: "Sin organización",
-          description: "Crea una organización primero desde Gestión de Usuarios.",
+          description: "Creá una organización primero desde Gestión de Usuarios.",
           variant: "destructive",
         });
         setIsLoadingLocations(false);
@@ -111,7 +111,7 @@ const AdminQR = () => {
       } else {
         toast({
           title: "Sin ubicaciones",
-          description: "Crea una ubicación primero desde Gestión de Ubicaciones.",
+          description: "Creá una ubicación primero desde Gestión de Ubicaciones.",
           variant: "destructive",
         });
       }
@@ -284,7 +284,7 @@ const AdminQR = () => {
               ? "Fin de pausa"
               : "Salida";
       const time = rec.recorded_at
-        ? new Date(rec.recorded_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
+        ? new Date(rec.recorded_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
         : "";
       setKioskFeedback({ name: rec.employee_name || "Empleado", label, time });
       setKioskPinInput("");
@@ -362,7 +362,7 @@ const AdminQR = () => {
 
           {kioskTab === "qr" ? (
             <>
-              <h1 className="text-2xl font-bold text-foreground text-center">Escanea para registrar asistencia</h1>
+              <h1 className="text-2xl font-bold text-foreground text-center">Escaneá para registrar asistencia</h1>
 
               {qrValue ? (
                 <div className="relative">
@@ -516,7 +516,7 @@ const AdminQR = () => {
                   <MapPin className="w-5 h-5 text-muted-foreground" />
                   <Select value={locationId || ""} onValueChange={handleLocationChange}>
                     <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="Selecciona una ubicación" />
+                      <SelectValue placeholder="Seleccioná una ubicación" />
                     </SelectTrigger>
                     <SelectContent>
                       {locations.map((loc) => (
@@ -562,7 +562,7 @@ const AdminQR = () => {
           {/* Security Badge */}
           <div className="flex items-center justify-center gap-2 text-success">
             <Shield className="w-5 h-5" />
-            <span className="text-sm font-medium">Código Firmado Criptográficamente</span>
+            <span className="text-sm font-medium">Código protegido</span>
           </div>
 
           {/* QR Card */}

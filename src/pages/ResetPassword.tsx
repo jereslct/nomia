@@ -106,7 +106,7 @@ const ResetPassword = () => {
     return (
       <div className="min-h-screen gradient-hero flex items-center justify-center px-5">
         <div className="w-full max-w-md space-y-5 animate-fade-in text-center">
-          <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
+          <CheckCircle className="w-16 h-16 text-success mx-auto" />
           <h1 className="text-xl font-bold">¡Contraseña actualizada!</h1>
           <p className="text-muted-foreground text-sm">Redirigiendo al panel...</p>
         </div>
@@ -132,7 +132,7 @@ const ResetPassword = () => {
             </div>
             <h1 className="text-xl sm:text-2xl font-bold">Nueva contraseña</h1>
             <p className="text-muted-foreground text-xs sm:text-sm">
-              Ingresa tu nueva contraseña
+              Ingresá tu nueva contraseña
             </p>
           </div>
 
@@ -142,7 +142,7 @@ const ResetPassword = () => {
                 Restablecer contraseña
               </CardTitle>
               <CardDescription className="text-center text-xs sm:text-sm">
-                Elige una nueva contraseña segura
+                Elegí una nueva contraseña segura
               </CardDescription>
             </CardHeader>
             <CardContent className="px-4 sm:px-6 pb-4 sm:pb-6">

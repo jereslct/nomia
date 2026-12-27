@@ -385,7 +385,7 @@ const AdminLocations = () => {
           </Link>
           <div>
             <h1 className="font-bold text-lg">Gestión de Ubicaciones</h1>
-            <p className="text-xs text-muted-foreground">Administra las sedes y oficinas de tu organización</p>
+            <p className="text-xs text-muted-foreground">Administrá las sedes y oficinas de tu organización</p>
           </div>
         </div>
       </header>
@@ -400,9 +400,9 @@ const AdminLocations = () => {
           <Card className="glass-card">
             <CardContent className="py-12 text-center">
               <Building2 className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-              <p className="text-muted-foreground">No tienes organizaciones creadas.</p>
+              <p className="text-muted-foreground">No tenés organizaciones creadas.</p>
               <p className="text-sm text-muted-foreground mt-1">
-                Crea una organización primero desde{" "}
+                Creá una organización primero desde{" "}
                 <Link to={ROUTES.ADMIN_EMPLEADOS} className="text-primary underline">
                   Gestión de Usuarios
                 </Link>.
@@ -413,7 +413,7 @@ const AdminLocations = () => {
           <>
             {organizations.length > 1 && (
               <div>
-                <Label className="text-sm font-medium text-muted-foreground mb-3 block">Selecciona una organización</Label>
+                <Label className="text-sm font-medium text-muted-foreground mb-3 block">Seleccioná una organización</Label>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {organizations.map((org) => (
                     <Card
@@ -527,7 +527,7 @@ const AdminLocations = () => {
                     <div className="text-center py-12 text-muted-foreground">
                       <MapPin className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>No hay ubicaciones registradas</p>
-                      <p className="text-sm mt-1">Crea una ubicación para empezar a generar códigos QR</p>
+                      <p className="text-sm mt-1">Creá una ubicación para empezar a generar códigos QR</p>
                     </div>
                   ) : (
                     <div className="rounded-lg border border-border overflow-hidden">
@@ -692,7 +692,7 @@ const AdminLocations = () => {
                   value={branchRadius}
                   onChange={(e) => setBranchRadius(e.target.value)}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Si falla el GPS o señal, la fichada no se bloquea: queda como &quot;Fichada con alerta&quot; para aprobar en 1 toque.
                 </p>
               </div>
@@ -724,7 +724,7 @@ const AdminLocations = () => {
               <div className="bg-white p-5 rounded-2xl border shadow-sm">
                 <QRCode value={posterLocation.payload} size={200} />
               </div>
-              <p className="text-[10px] font-mono text-muted-foreground break-all px-2">
+              <p className="text-xs font-mono text-muted-foreground break-all px-2">
                 {posterLocation.payload}
               </p>
             </div>

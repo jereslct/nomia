@@ -189,7 +189,7 @@ const Index = () => {
               Control horario sin hardware · Comercios y PyMEs de 5 a 50 empleados
             </div>
 
-            <h1 className="text-4xl md:text-6xl font-black tracking-tighter leading-[0.95]">
+            <h1 className="text-4xl md:text-6xl font-black tracking-tighter leading-[0.95] text-balance">
               El reloj laboral que no se rompe, no se trampea y{" "}
               <span className="text-gradient">tu equipo no odia</span>
             </h1>
@@ -214,9 +214,9 @@ const Index = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Sin hardware ni cables</span>
-            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Cero GPS 24/7</span>
-            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Cobro en pesos vía Mercado Pago</span>
+            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-success" />Sin hardware ni cables</span>
+            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-success" />Cero GPS 24/7</span>
+            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-success" />Cobro en pesos vía Mercado Pago</span>
           </div>
         </div>
       </section>
@@ -315,7 +315,7 @@ const Index = () => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-black text-base">{plan.name}</h3>
-                    {plan.recommended && <Badge className="text-[10px]">Recomendado</Badge>}
+                    {plan.recommended && <Badge className="text-xs">Recomendado</Badge>}
                   </div>
                   <p className="text-xs text-muted-foreground">{plan.subtitle}</p>
                   <div className="pt-1">

@@ -109,7 +109,7 @@ const Auth = () => {
           if (error.message.includes("User already registered")) {
             toast({
               title: "Usuario existente",
-              description: "Este correo ya está registrado. Intenta iniciar sesión.",
+              description: "Este correo ya está registrado. Intentá iniciar sesión.",
               variant: "destructive",
             });
           } else {
@@ -173,8 +173,8 @@ const Auth = () => {
               </CardTitle>
               <CardDescription className="text-center text-xs sm:text-sm">
                 {isLogin 
-                  ? "Ingresa tus credenciales para continuar" 
-                  : "Completa tus datos para registrarte"}
+                  ? "Ingresá tus datos para continuar" 
+                  : "Completá tus datos para registrarte"}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 px-4 sm:px-6 pb-4 sm:pb-6">
@@ -302,7 +302,7 @@ const Auth = () => {
 
               <div className="pt-2 text-center">
                 <p className="text-sm text-muted-foreground">
-                  {isLogin ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}{" "}
+                  {isLogin ? "¿No tenés cuenta?" : "¿Ya tenés cuenta?"}{" "}
                   <button
                     type="button"
                     onClick={() => {
@@ -335,7 +335,7 @@ const Auth = () => {
           <DialogHeader>
             <DialogTitle>Recuperar contraseña</DialogTitle>
             <DialogDescription>
-              Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
+              Ingresá tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
             </DialogDescription>
           </DialogHeader>
           <form

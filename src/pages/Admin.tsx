@@ -111,7 +111,8 @@ const isLateForSchedule = (entryTime: string, schedule: ShiftSchedule): boolean 
 };
 
 const formatTime = (isoString: string): string => {
-  return new Date(isoString).toLocaleTimeString("es", {
+  return new Date(isoString).toLocaleTimeString("es-AR", {
+      hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -334,7 +335,7 @@ const Admin = () => {
     if (!manualUserId || !manualLocationId || !manualDate || !manualTime) {
       toast({
         title: "Campos incompletos",
-        description: "Completa todos los campos para registrar la asistencia.",
+        description: "Completá todos los campos para registrar la asistencia.",
         variant: "destructive",
       });
       return;
@@ -366,7 +367,7 @@ const Admin = () => {
       console.error("Error creating manual record:", error);
       toast({
         title: "Error",
-        description: "No se pudo crear el registro. Intenta de nuevo.",
+        description: "No se pudo crear el registro. Intentá de nuevo.",
         variant: "destructive",
       });
     } finally {
@@ -1133,7 +1134,7 @@ const Admin = () => {
                 <Label htmlFor="manual-employee">Empleado</Label>
                 <Select value={manualUserId} onValueChange={setManualUserId}>
                   <SelectTrigger id="manual-employee">
-                    <SelectValue placeholder="Selecciona un empleado" />
+                    <SelectValue placeholder="Seleccioná un empleado" />
                   </SelectTrigger>
                   <SelectContent>
                     {filteredManualEmployees.map((emp) => (
@@ -1194,7 +1195,7 @@ const Admin = () => {
                   <Label htmlFor="manual-location">Ubicación</Label>
                   <Select value={manualLocationId} onValueChange={setManualLocationId}>
                     <SelectTrigger id="manual-location">
-                      <SelectValue placeholder="Selecciona una ubicación" />
+                      <SelectValue placeholder="Seleccioná una ubicación" />
                     </SelectTrigger>
                     <SelectContent>
                       {locations.map((loc) => (

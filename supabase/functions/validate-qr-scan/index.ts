@@ -13,6 +13,10 @@ import {
   evaluatePosterScanVerification,
   parseStaticPosterQr,
 } from "../_shared/geofence.ts";
+import {
+  evaluateOfflineCaptureWindow,
+  isDynamicQrValidAtCapture,
+} from "../_shared/offlineSync.ts";
 
 const schema = z
   .object({
@@ -20,6 +24,7 @@ const schema = z
     force_reentry: z.boolean().default(false),
     request_id: z.string().uuid().optional(),
     desired_event: z.enum(["auto", "entrada", "pausa_inicio", "pausa_fin", "salida"]).default("auto"),
+    captured_at: z.string().max(40).nullable().optional(),
     gps: z
       .object({
         lat: z.number().min(-90).max(90),
@@ -32,6 +37,26 @@ const schema = z
   })
   .strict();
 
+async function callFlexibleAttendance(
+  admin: ReturnType<typeof Object>,
+  params: Record<string, unknown>,
+) {
+  const { data, error } = await (admin as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }> }).rpc(
+    "record_flexible_attendance",
+    params,
+  );
+  // Graceful degradation if migration 0011 (_recorded_at) is not yet applied in cloud
+  if (error && "_recorded_at" in params) {
+    const withoutRecordedAt = { ...params };
+    delete withoutRecordedAt._recorded_at;
+    return (admin as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }> }).rpc(
+      "record_flexible_attendance",
+      withoutRecordedAt,
+    );
+  }
+  return { data, error };
+}
+
 Deno.serve(async (req) => {
   const early = preflight(req);
   if (early) return early;
@@ -42,6 +67,14 @@ Deno.serve(async (req) => {
     await quota(admin, user.id, "qr.scan");
 
     const requestId = body.request_id || crypto.randomUUID();
+    const offlineWin = evaluateOfflineCaptureWindow(body.captured_at ?? null);
+    if (!offlineWin.valid) {
+      throw new HttpError(
+        400,
+        "Marca de tiempo offline inválida o vencida (>24h)",
+        offlineWin.reason,
+      );
+    }
 
     // Branch B: Static printed QR poster + foreground GPS + optional selfie (non-blocking)
     const staticPoster = parseStaticPosterQr(body.qr_code);
@@ -73,7 +106,16 @@ Deno.serve(async (req) => {
         selfiePath: body.selfie_path ?? null,
       });
 
-      const { data, error: recordError } = await admin.rpc("record_flexible_attendance", {
+      const finalStatus =
+        offlineWin.isDelayed && evaluation.status === "verified"
+          ? "flagged"
+          : evaluation.status;
+      const finalFlagReason =
+        offlineWin.isDelayed && evaluation.status === "verified"
+          ? "offline_delayed_sync"
+          : evaluation.flagReason;
+
+      const { data, error: recordError } = await callFlexibleAttendance(admin, {
         _user: user.id,
         _location: loc.id,
         _request: requestId,
@@ -81,13 +123,14 @@ Deno.serve(async (req) => {
         _desired_event: body.desired_event,
         _force: body.force_reentry,
         _verification_method: "static_qr_gps_selfie",
-        _verification_status: evaluation.status,
-        _flag_reason: evaluation.flagReason,
+        _verification_status: finalStatus,
+        _flag_reason: finalFlagReason,
         _gps_lat: body.gps?.lat ?? null,
         _gps_lng: body.gps?.lng ?? null,
         _gps_accuracy_m: body.gps?.accuracy ?? null,
         _distance_meters: evaluation.distanceMeters,
         _selfie_path: body.selfie_path ?? null,
+        _recorded_at: offlineWin.recordedAtIso,
       });
 
       if (recordError) {
@@ -96,7 +139,7 @@ Deno.serve(async (req) => {
       return response(req, data);
     }
 
-    // Branch A: Existing dynamic HMAC-SHA256 rotating QR (100% preserved)
+    // Branch A: Existing dynamic HMAC-SHA256 rotating QR (100% preserved + offline cryptographic replay)
     if (!body.qr_code.startsWith("nomia:")) {
       throw new HttpError(400, "Código QR inválido", "INVALID_FORMAT");
     }
@@ -112,39 +155,45 @@ Deno.serve(async (req) => {
       throw new HttpError(400, "Estructura QR inválida", "INVALID_STRUCTURE");
     }
 
-    const expiry = Number(parts[2]);
-    if (Date.now() > expiry) {
-      throw new HttpError(400, "Código QR expirado", "QR_EXPIRED");
-    }
-
+    // Always verify HMAC-SHA256 signature FIRST before checking expiry
     const sig = Uint8Array.from(
       atob(parts[3].replace(/-/g, "+").replace(/_/g, "/") + "="),
-      (c) => c.charCodeAt(0)
+      (c) => c.charCodeAt(0),
     );
     const verified = await crypto.subtle.verify(
       "HMAC",
       await signingKey(),
       sig,
-      new TextEncoder().encode(parts.slice(0, 3).join("|"))
+      new TextEncoder().encode(parts.slice(0, 3).join("|")),
     );
     if (!verified) {
       throw new HttpError(400, "Código QR no auténtico", "INVALID_SIGNATURE");
     }
 
-    const { data: qr, error } = await admin
+    const expiry = Number(parts[2]);
+    const qrWindow = isDynamicQrValidAtCapture(expiry, offlineWin.capturedMs);
+    if (!qrWindow.ok) {
+      throw new HttpError(400, "Código QR expirado", "QR_EXPIRED");
+    }
+
+    let qrQuery = admin
       .from("qr_codes")
       .select("id, location_id")
-      .eq("code", body.qr_code)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
+      .eq("code", body.qr_code);
+
+    if (!qrWindow.usedOfflineWindow) {
+      qrQuery = qrQuery.gt("expires_at", new Date().toISOString());
+    }
+
+    const { data: qr, error } = await qrQuery.maybeSingle();
 
     if (error || !qr || qr.location_id !== parts[1]) {
       throw new HttpError(400, "Código QR no válido", "QR_NOT_FOUND");
     }
 
-    // Use record_flexible_attendance when an explicit pause event is requested; fallback to record_verified_attendance
-    if (body.desired_event !== "auto") {
-      const { data: flexData, error: flexErr } = await admin.rpc("record_flexible_attendance", {
+    // Offline delayed dynamic QR scan: preserve original capture timestamp and flag for manager review
+    if (qrWindow.usedOfflineWindow) {
+      const { data: flexData, error: flexErr } = await callFlexibleAttendance(admin, {
         _user: user.id,
         _location: qr.location_id,
         _request: requestId,
@@ -152,7 +201,29 @@ Deno.serve(async (req) => {
         _desired_event: body.desired_event,
         _force: body.force_reentry,
         _verification_method: "dynamic_qr",
-        _verification_status: "verified",
+        _verification_status: "flagged",
+        _flag_reason: "offline_delayed_sync",
+        _recorded_at: offlineWin.recordedAtIso,
+      });
+      if (flexErr) {
+        throw new HttpError(403, "No se pudo registrar en esta ubicación", "USER_NOT_IN_ORG");
+      }
+      return response(req, flexData);
+    }
+
+    // Use record_flexible_attendance when an explicit pause event is requested; fallback to record_verified_attendance
+    if (body.desired_event !== "auto" || offlineWin.isDelayed) {
+      const { data: flexData, error: flexErr } = await callFlexibleAttendance(admin, {
+        _user: user.id,
+        _location: qr.location_id,
+        _request: requestId,
+        _qr: qr.id,
+        _desired_event: body.desired_event,
+        _force: body.force_reentry,
+        _verification_method: "dynamic_qr",
+        _verification_status: offlineWin.isDelayed ? "flagged" : "verified",
+        _flag_reason: offlineWin.isDelayed ? "offline_delayed_sync" : null,
+        _recorded_at: offlineWin.recordedAtIso,
       });
       if (!flexErr) return response(req, flexData);
     }

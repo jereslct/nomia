@@ -1,0 +1,315 @@
+import React, { useEffect, useState } from "react";
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/authContext";
+import {
+  getBiometricSupport,
+  isBiometricEnabled,
+  setBiometricEnabled,
+} from "@/lib/biometrics";
+import { theme } from "@/lib/theme";
+
+export default function PerfilScreen() {
+  const { user, profile, organizationId, refreshProfile, signOut } = useAuth();
+  const [fullName, setFullName] = useState(profile?.full_name ?? "");
+  const [phone, setPhone] = useState(profile?.phone_number ?? "");
+  const [bioAvailable, setBioAvailable] = useState(false);
+  const [bioLabel, setBioLabel] = useState("Biometría");
+  const [bioOn, setBioOn] = useState(false);
+  const [consentSaved, setConsentSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [deleteModal, setDeleteModal] = useState(false);
+  const [deleteWord, setDeleteWord] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setFullName(profile?.full_name ?? "");
+    setPhone(profile?.phone_number ?? "");
+  }, [profile]);
+
+  useEffect(() => {
+    Promise.all([getBiometricSupport(), isBiometricEnabled()]).then(([sup, on]) => {
+      setBioAvailable(sup.available);
+      setBioLabel(sup.label);
+      setBioOn(on);
+    });
+  }, []);
+
+  const saveProfile = async () => {
+    if (!user) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ full_name: fullName.trim(), phone_number: phone.trim() || null })
+        .eq("user_id", user.id);
+      if (error) {
+        Alert.alert("Error", error.message);
+      } else {
+        await refreshProfile();
+        Alert.alert("Guardado", "Tus datos fueron actualizados.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleBiometric = async (next: boolean) => {
+    setBioOn(next);
+    await setBiometricEnabled(next);
+  };
+
+  const acceptPrivacyConsent = async () => {
+    if (!user || !organizationId) return;
+    const { error } = await supabase.from("privacy_consents").insert({
+      user_id: user.id,
+      organization_id: organizationId,
+      policy_version: "2026-12-v1",
+    });
+    if (!error || error.code === "23505") {
+      setConsentSaved(true);
+      Alert.alert("Consentimiento registrado", "Gracias. Quedó constancia según Ley 25.326.");
+    } else {
+      Alert.alert("Aviso", "Tu consentimiento ya está cubierto por la política vigente.");
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteWord.trim().toUpperCase() !== "ELIMINAR") return;
+    setDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-own-account", {
+        body: { confirmation: "ELIMINAR" },
+      });
+      const payload = data as { success?: boolean; error?: string } | null;
+      if (error || !payload?.success) {
+        Alert.alert(
+          "No se pudo eliminar",
+          payload?.error ?? error?.message ?? "Intentá nuevamente.",
+        );
+        return;
+      }
+      setDeleteModal(false);
+      await signOut();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={styles.title}>Mi Perfil</Text>
+
+        <View style={styles.card}>
+          <Text style={styles.label}>Correo</Text>
+          <Text style={styles.readonly}>{user?.email ?? ""}</Text>
+
+          <Text style={styles.label}>Nombre completo</Text>
+          <TextInput
+            style={styles.input}
+            value={fullName}
+            onChangeText={setFullName}
+            placeholder="Tu nombre"
+            placeholderTextColor={theme.muted}
+          />
+
+          <Text style={styles.label}>Teléfono</Text>
+          <TextInput
+            style={styles.input}
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="+54 9 11 ..."
+            placeholderTextColor={theme.muted}
+            keyboardType="phone-pad"
+          />
+
+          <Pressable style={styles.primaryBtn} onPress={saveProfile} disabled={saving}>
+            <Text style={styles.primaryBtnText}>{saving ? "Guardando..." : "Guardar cambios"}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>Bloqueo con {bioLabel}</Text>
+              <Text style={styles.muted}>
+                {bioAvailable
+                  ? "Abrí Nomia en menos de 3 segundos sin escribir tu clave."
+                  : "No hay biometría configurada en este dispositivo."}
+              </Text>
+            </View>
+            <Switch
+              value={bioOn}
+              onValueChange={toggleBiometric}
+              disabled={!bioAvailable}
+              trackColor={{ false: theme.surface, true: theme.primary }}
+            />
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.iconHeading}>
+            <Ionicons name="shield-checkmark" size={20} color={theme.success} />
+            <Text style={styles.cardTitle}>Tu privacidad (Ley 25.326)</Text>
+          </View>
+          <Text style={styles.muted}>
+            • Ubicación GPS: solo 1 segundo al escanear un Cartel QR. Nunca en segundo plano.
+          </Text>
+          <Text style={styles.muted}>• Micrófono: desactivado en todo momento.</Text>
+          <Text style={styles.muted}>
+            • Acceso a tus datos: podés consultar todas tus horas, recibos y comprobantes desde la app.
+          </Text>
+          <Pressable
+            style={[styles.secondaryBtn, consentSaved && { borderColor: theme.success, borderWidth: 1 }]}
+            onPress={acceptPrivacyConsent}
+          >
+            <Text style={styles.secondaryBtnText}>
+              {consentSaved ? "Consentimiento registrado" : "Confirmar lectura de privacidad"}
+            </Text>
+          </Pressable>
+        </View>
+
+        <Pressable style={styles.secondaryBtn} onPress={() => signOut()}>
+          <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.dangerBtn}
+          onPress={() => {
+            setDeleteWord("");
+            setDeleteModal(true);
+          }}
+        >
+          <Ionicons name="trash-outline" size={18} color={theme.danger} />
+          <Text style={styles.dangerBtnText}>Eliminar mi cuenta</Text>
+        </Pressable>
+      </ScrollView>
+
+      <Modal visible={deleteModal} transparent animationType="fade">
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Eliminar cuenta</Text>
+            <Text style={styles.muted}>
+              Esta acción elimina tu cuenta de forma permanente y no se puede deshacer. Escribí ELIMINAR para confirmar.
+            </Text>
+            <TextInput
+              style={styles.input}
+              placeholder="ELIMINAR"
+              placeholderTextColor={theme.muted}
+              value={deleteWord}
+              onChangeText={setDeleteWord}
+              autoCapitalize="characters"
+            />
+            <View style={styles.modalActions}>
+              <Pressable style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
+                <Text style={styles.secondaryBtnText}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.confirmDeleteBtn, { flex: 1 }]}
+                onPress={handleDeleteAccount}
+                disabled={deleting || deleteWord.trim().toUpperCase() !== "ELIMINAR"}
+              >
+                <Text style={styles.confirmDeleteText}>{deleting ? "Eliminando..." : "Eliminar"}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bg },
+  scroll: { padding: 18, gap: 14 },
+  title: { color: theme.text, fontSize: 24, fontWeight: "800" },
+  card: {
+    backgroundColor: theme.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.border,
+    padding: 16,
+    gap: 8,
+  },
+  cardTitle: { color: theme.text, fontSize: 15, fontWeight: "700" },
+  iconHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  label: { color: theme.muted, fontSize: 12, fontWeight: "600", marginTop: 4 },
+  readonly: { color: theme.text, fontSize: 14, opacity: 0.8 },
+  muted: { color: theme.muted, fontSize: 13, lineHeight: 18 },
+  input: {
+    backgroundColor: theme.surface,
+    color: theme.text,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  primaryBtn: {
+    backgroundColor: theme.primary,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: "center",
+    marginTop: 6,
+  },
+  primaryBtnText: { color: "#042f2e", fontWeight: "700", fontSize: 15 },
+  secondaryBtn: {
+    backgroundColor: theme.surface,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: "center",
+  },
+  secondaryBtnText: { color: theme.text, fontWeight: "600", fontSize: 14 },
+  dangerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: theme.dangerSoft,
+    borderColor: theme.danger,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 13,
+  },
+  dangerBtnText: { color: theme.danger, fontWeight: "700", fontSize: 14 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.72)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 380,
+    backgroundColor: theme.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: theme.border,
+    padding: 20,
+    gap: 12,
+  },
+  modalTitle: { color: theme.danger, fontSize: 18, fontWeight: "800" },
+  modalActions: { flexDirection: "row", gap: 10 },
+  confirmDeleteBtn: {
+    backgroundColor: theme.danger,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: "center",
+  },
+  confirmDeleteText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+});

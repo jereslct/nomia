@@ -1,0 +1,17 @@
+export const theme = {
+  bg: "#0B1120",
+  card: "#111827",
+  surface: "#1E293B",
+  primary: "#14B8A6",
+  primaryDark: "#0D9488",
+  primarySoft: "rgba(20, 184, 166, 0.14)",
+  text: "#F8FAFC",
+  muted: "#94A3B8",
+  success: "#10B981",
+  successSoft: "rgba(16, 185, 129, 0.15)",
+  warning: "#F59E0B",
+  warningSoft: "rgba(245, 158, 11, 0.16)",
+  danger: "#EF4444",
+  dangerSoft: "rgba(239, 68, 68, 0.16)",
+  border: "#1F2937",
+} as const;

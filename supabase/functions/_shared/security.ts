@@ -3,7 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@4.6.6';
 export { z };
 export const APP_ORIGIN = 'https://nomia.letschange.space';
-export const ALLOWED_ORIGINS = new Set([APP_ORIGIN, 'https://beam-in-out.lovable.app', 'https://id-preview--1539dcd7-61f9-4b18-aa24-9138241e66ed.lovable.app', 'http://localhost:8080']);
+export const ALLOWED_ORIGINS = new Set([APP_ORIGIN, 'https://beam-in-out.lovable.app', 'https://id-preview--1539dcd7-61f9-4b18-aa24-9138241e66ed.lovable.app', 'http://localhost:8080', 'http://localhost:8081']);
 export class HttpError extends Error { constructor(public status: number, message: string, public code = 'VALIDATION_FAILED') { super(message); } }
 export function response(req: Request, body: unknown, status=200) {
  const origin=req.headers.get('origin');

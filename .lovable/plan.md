@@ -46,7 +46,7 @@ Actualizar a versiones compatibles y verificar alcance real. Comprobar procedenc
 
 - RLS habilitado en las 16 tablas; tres contenedores RRHH privados y descargas con URLs firmadas.
 - Las cuatro funciones verifican identidad; el alta autoriza organización. QR valida prefijo, firma, expiración y existencia.
-- Helpers sensibles en `app_private`. No se encontró clave privada incrustada en el cliente en la búsqueda realizada; no se auditó todo Git.
+- Helpers sensibles en `app_private`. Sin claves privadas encontradas en cliente; historial Git no auditado.
 - El seed contiene una contraseña demo compartida. No se comprobó su vigencia; no divulgarla ni desactivar cuentas sin autorización.
 - Sesión publicada en almacenamiento del navegador gestionado por el cliente generado: riesgo ante XSS, no filtración demostrada. No editar archivos generados ni prometer cookies HttpOnly desde una SPA.
 - Pendientes: ajustes reales de MFA, protección de contraseñas filtradas, límites de autenticación, esquemas expuestos, retención y cifrado en reposo.
@@ -57,7 +57,7 @@ Actualizar a versiones compatibles y verificar alcance real. Comprobar procedenc
 
 ### 1. Completar evidencia y resolver HIGH
 
-Incorporar análisis profundo y consultar configuración pendiente. Validar permisos con dos organizaciones aisladas: propietario, administrador miembro, empleado y visitante. No escribir sobre recursos reales ajenos.
+Incorporar análisis profundo y configuración pendiente. Probar dos organizaciones con propietario, admin miembro, empleado y visitante, sin escrituras sobre recursos reales ajenos.
 
 Cerrar N01–N07: autorización por organización en roles, fichajes, ubicaciones y QR; campos sensibles protegidos; recibos con escritura exclusivamente administrativa; invitaciones autorizadas cuyo contenido y enlace deriven del servidor. Preservar alta manual y fichaje manual administrativo mediante operaciones autorizadas. Verificar unicidad de roles sin borrar filas automáticamente. Atender N17 por versiones y alcance.
 

@@ -57,6 +57,13 @@
       "when": 1798391876697,
       "tag": "0007_security_authorized_member_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798400000000,
+      "tag": "0008_timezone_argentina_attendance",
+      "breakpoints": true
     }
   ]
 }

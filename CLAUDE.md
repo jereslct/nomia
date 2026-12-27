@@ -11,12 +11,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Tech Stack
 
 - **Framework**: React 18 with TypeScript
-- **Build Tool**: Vite 5
+- **Build Tool**: Vite 6
+- **Package Manager**: Bun (`bun.cmd` on Windows when PowerShell blocks `.ps1` wrappers)
 - **Styling**: Tailwind CSS + shadcn-ui (Radix UI primitives)
-- **Backend**: Supabase (PostgreSQL database, authentication, real-time)
-- **Routing**: React Router v6
+- **Backend**: Supabase (PostgreSQL database, authentication, real-time, Edge Functions)
+- **Routing**: React Router 7 (declarative `BrowserRouter`)
+- **Validation & Testing**: Zod 4 + Vitest 4
 - **State Management**: React hooks (useState, useEffect) + custom hooks
-- **Data Fetching**: Direct Supabase client calls (TanStack Query installed but not yet used)
+- **Data Fetching**: Direct Supabase client calls (TanStack Query installed, partially used)
 - **UI Components**: shadcn-ui component library (src/components/ui/)
 - **Icons**: lucide-react
 - **QR Codes**: react-qr-code (generation) + html5-qrcode (scanning)
@@ -33,23 +35,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **src/integrations/supabase/**: Supabase configuration
   - `client.ts`: Configured Supabase client singleton
   - `types.ts`: Auto-generated database types from Supabase schema
-- **src/lib/**: Utility functions (cn() for class merging)
-- **supabase/migrations/**: Database migration files
-- **supabase/functions/**: Supabase Edge Functions
+- **src/lib/**: Utility functions (`cn()`, `exportUtils.ts`, `csvSafety.ts`, `organizationAccess.ts`, `attendanceTime.ts` for `America/Argentina/Buenos_Aires` timezone bounds, overnight session pairing and per-employee shift punctuality)
+- **drizzle/migrations/**: Active SQL migrations (`0000`..`0008`, including `0008_timezone_argentina_attendance.sql`)
+- **supabase/migrations/**: Historical database migration files
+- **supabase/functions/**: Supabase Edge Functions (`create-employee`, `generate-secure-qr`, `validate-qr-scan`, `send-invitation-email`, `upload-hr-file`)
 
 ## Essential Commands
 
 ### Development
 ```bash
-npm run dev        # Start dev server on http://localhost:8080
-npm run build      # Production build
-npm run build:dev  # Development mode build
-npm run preview    # Preview production build locally
+bun run dev        # Start dev server on http://localhost:8080
+bun run build      # Production build (with route-level code-splitting)
+bun run build:dev  # Development mode build
+bun run preview    # Preview production build locally
+bun run test       # Run Vitest unit tests
 ```
 
-### Linting
+### Linting & Typecheck
 ```bash
-npm run lint       # Run ESLint on all files
+bun run lint                               # Run ESLint on all files
+bunx tsc -p tsconfig.app.json --noEmit     # App typecheck
+bunx tsc -p tsconfig.node.json --noEmit    # Node config typecheck
 ```
 
 ### Environment Setup

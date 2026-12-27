@@ -31,12 +31,19 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import QRCode from "react-qr-code";
-import { isSameDay } from "date-fns";
 import { useAuth } from "@/hooks/useAuth";
 import { useScheduleConfig } from "@/hooks/useScheduleConfig";
 import { useWorkShifts } from "@/hooks/useWorkShifts";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  getOrgMonthBoundsUtc,
+  isEntryOnTime,
+  isExitEarly,
+  pairAttendanceSessions,
+  toOrgDateKey,
+  type ShiftSchedule,
+} from "@/lib/attendanceTime";
 import {
   Popover,
   PopoverContent,
@@ -60,18 +67,12 @@ interface AttendanceRecord {
   };
 }
 
-const isOnTime = (recordedAt: string, scheduleHour: number, scheduleMinute: number, tolerance: number): boolean => {
-  const recordDate = new Date(recordedAt);
-  const scheduleTime = scheduleHour * 60 + scheduleMinute + tolerance;
-  const recordTime = recordDate.getHours() * 60 + recordDate.getMinutes();
-  return recordTime <= scheduleTime;
+const isOnTime = (recordedAt: string, schedule: ShiftSchedule): boolean => {
+  return isEntryOnTime(recordedAt, schedule);
 };
 
-const isEarlyExit = (recordedAt: string, scheduleHour: number, scheduleMinute: number): boolean => {
-  const recordDate = new Date(recordedAt);
-  const scheduleTime = scheduleHour * 60 + scheduleMinute;
-  const recordTime = recordDate.getHours() * 60 + recordDate.getMinutes();
-  return recordTime < scheduleTime;
+const isEarlyExit = (recordedAt: string, schedule: ShiftSchedule): boolean => {
+  return isExitEarly(recordedAt, schedule);
 };
 
 
@@ -135,7 +136,7 @@ const Dashboard = () => {
 
       // Fetch profiles for the records
       const userIds = [...new Set((data || []).map((r) => r.user_id).filter(Boolean))] as string[];
-      let profilesMap = new Map<string, { full_name: string }>();
+      const profilesMap = new Map<string, { full_name: string }>();
 
       if (userIds.length > 0) {
         const { data: profiles } = await supabase.from("profiles").select("user_id, full_name").in("user_id", userIds);
@@ -152,10 +153,10 @@ const Dashboard = () => {
 
       setAttendanceHistory(recordsWithProfiles);
 
-      // Filter today's records for current user only (for Estado de Hoy)
-      const now = new Date();
+      // Filter today's records for current user only (using org timezone)
+      const todayKey = toOrgDateKey(new Date());
       const todayUserRecs = recordsWithProfiles.filter(
-        (r) => r.user_id === user.id && isSameDay(new Date(r.recorded_at), now)
+        (r) => r.user_id === user.id && toOrgDateKey(r.recorded_at) === todayKey
       );
       setTodayRecords(todayUserRecs);
     } catch (error) {
@@ -169,15 +170,13 @@ const Dashboard = () => {
     if (!user) return;
 
     try {
-      const now = new Date();
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
+      const { startUtcIso, endUtcIso } = getOrgMonthBoundsUtc(new Date());
 
       let query = supabase
         .from("attendance_records")
         .select("user_id, record_type, recorded_at")
-        .gte("recorded_at", monthStart)
-        .lte("recorded_at", monthEnd)
+        .gte("recorded_at", startUtcIso)
+        .lte("recorded_at", endUtcIso)
         .order("recorded_at", { ascending: true });
 
       if (!isAdmin) {
@@ -187,24 +186,24 @@ const Dashboard = () => {
       const { data, error } = await query;
       if (error || !data) return;
 
-      const byUserDate = new Map<string, { entradas: Date[]; salidas: Date[] }>();
+      const byUser = new Map<string, typeof data>();
       for (const r of data) {
-        const dateKey = `${r.user_id}_${r.recorded_at.split("T")[0]}`;
-        if (!byUserDate.has(dateKey)) byUserDate.set(dateKey, { entradas: [], salidas: [] });
-        const group = byUserDate.get(dateKey)!;
-        if (r.record_type === "entrada") group.entradas.push(new Date(r.recorded_at));
-        else if (r.record_type === "salida") group.salidas.push(new Date(r.recorded_at));
+        if (!byUser.has(r.user_id)) byUser.set(r.user_id, []);
+        byUser.get(r.user_id)!.push(r);
       }
 
       let totalMinutesAll = 0;
       const daysWithEntry = new Set<string>();
 
-      byUserDate.forEach((group, key) => {
-        if (group.entradas.length > 0) daysWithEntry.add(key);
-        const pairs = Math.min(group.entradas.length, group.salidas.length);
-        for (let i = 0; i < pairs; i++) {
-          const diff = group.salidas[i].getTime() - group.entradas[i].getTime();
-          if (diff > 0) totalMinutesAll += diff / (1000 * 60);
+      byUser.forEach((userRecs, uid) => {
+        for (const r of userRecs) {
+          if (r.record_type === "entrada") {
+            daysWithEntry.add(`${uid}_${toOrgDateKey(r.recorded_at)}`);
+          }
+        }
+        const { pairs } = pairAttendanceSessions(userRecs);
+        for (const pair of pairs) {
+          totalMinutesAll += pair.durationMinutes;
         }
       });
 
@@ -708,13 +707,7 @@ const Dashboard = () => {
                 <>
                   {(() => {
                     const entryOnTime =
-                      todayEntrada &&
-                      isOnTime(
-                        todayEntrada.recorded_at,
-                        scheduleConfig.entryHour,
-                        scheduleConfig.entryMinute,
-                        scheduleConfig.entryToleranceMinutes
-                      );
+                      todayEntrada && isOnTime(todayEntrada.recorded_at, scheduleConfig);
                     const entryLate = todayEntrada && !entryOnTime;
 
                     return (
@@ -754,8 +747,7 @@ const Dashboard = () => {
 
                   {(() => {
                     const exitEarly =
-                      todaySalida &&
-                      isEarlyExit(todaySalida.recorded_at, scheduleConfig.exitHour, scheduleConfig.exitMinute);
+                      todaySalida && isEarlyExit(todaySalida.recorded_at, scheduleConfig);
 
                     return (
                       <div
@@ -855,7 +847,7 @@ const Dashboard = () => {
                 // Count unique days with entries (for current user or all if admin)
                 const userEntries = monthRecords.filter(r => r.record_type === "entrada");
                 const uniqueDays = new Set(
-                  userEntries.map(r => new Date(r.recorded_at).toISOString().split("T")[0])
+                  userEntries.map(r => toOrgDateKey(r.recorded_at))
                 ).size;
 
                 // Calculate total hours: pair entrada/salida per day
@@ -865,7 +857,7 @@ const Dashboard = () => {
                 // Group records by date
                 const byDate = new Map<string, typeof monthRecords>();
                 monthRecords.forEach(r => {
-                  const dateKey = new Date(r.recorded_at).toISOString().split("T")[0];
+                  const dateKey = toOrgDateKey(r.recorded_at);
                   if (!byDate.has(dateKey)) byDate.set(dateKey, []);
                   byDate.get(dateKey)!.push(r);
                 });
@@ -945,15 +937,15 @@ const Dashboard = () => {
           const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
           const userEntries = attendanceHistory
             .filter(r => r.record_type === "entrada" && r.user_id === user?.id && new Date(r.recorded_at) >= monthStart);
-          const onTimeCount = userEntries.filter(r => isOnTime(r.recorded_at, scheduleConfig.entryHour, scheduleConfig.entryMinute, scheduleConfig.entryToleranceMinutes)).length;
+          const onTimeCount = userEntries.filter(r => isOnTime(r.recorded_at, scheduleConfig)).length;
           const totalEntries = userEntries.length;
           const pctOnTime = totalEntries > 0 ? Math.round((onTimeCount / totalEntries) * 100) : 0;
 
           let streak = 0;
-          const sortedDates = [...new Set(userEntries.map(r => r.recorded_at.split("T")[0]))].sort().reverse();
+          const sortedDates = [...new Set(userEntries.map(r => toOrgDateKey(r.recorded_at)))].sort().reverse();
           for (const dateStr of sortedDates) {
-            const dayEntry = userEntries.find(r => r.recorded_at.startsWith(dateStr));
-            if (dayEntry && isOnTime(dayEntry.recorded_at, scheduleConfig.entryHour, scheduleConfig.entryMinute, scheduleConfig.entryToleranceMinutes)) {
+            const dayEntry = userEntries.find(r => toOrgDateKey(r.recorded_at) === dateStr);
+            if (dayEntry && isOnTime(dayEntry.recorded_at, scheduleConfig)) {
               streak++;
             } else break;
           }
@@ -1010,20 +1002,15 @@ const Dashboard = () => {
                 {attendanceHistory.slice(0, 8).map((record) => {
                   const isEntryOnTime =
                     record.record_type === "entrada" &&
-                    isOnTime(
-                      record.recorded_at,
-                      scheduleConfig.entryHour,
-                      scheduleConfig.entryMinute,
-                      scheduleConfig.entryToleranceMinutes
-                    );
+                    isOnTime(record.recorded_at, scheduleConfig);
                   const isEntryLate = record.record_type === "entrada" && !isEntryOnTime;
 
-                  // Count how many entries this user has on this day
-                  const recordDate = new Date(record.recorded_at).toISOString().split("T")[0];
+                  // Count how many entries this user has on this day (org timezone)
+                  const recordDate = toOrgDateKey(record.recorded_at);
                   const dayEntriesForUser = attendanceHistory.filter(
-                    r => r.record_type === record.record_type && 
+                    r => r.record_type === record.record_type &&
                          r.user_id === record.user_id &&
-                         new Date(r.recorded_at).toISOString().split("T")[0] === recordDate
+                         toOrgDateKey(r.recorded_at) === recordDate
                   ).length;
 
                   return (

@@ -155,11 +155,12 @@ const AdminQR = () => {
           description: `Código seguro con validez de ${durationLabel}.`,
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo generar el código QR seguro.";
       console.error("Error generating secure QR:", error);
       toast({
         title: "Error",
-        description: error?.message || "No se pudo generar el código QR seguro.",
+        description: message,
         variant: "destructive",
       });
     } finally {

@@ -38,6 +38,7 @@ import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getOrgDayBoundsUtc } from "@/lib/attendanceTime";
 import { z } from "zod";
 
 interface Organization {
@@ -146,8 +147,8 @@ const AdminLocations = () => {
 
       const locationIds = (locs || []).map((l) => l.id);
 
-      let qrCountMap = new Map<string, number>();
-      let attendanceCountMap = new Map<string, number>();
+      const qrCountMap = new Map<string, number>();
+      const attendanceCountMap = new Map<string, number>();
 
       if (locationIds.length > 0) {
         const { data: qrCounts } = await supabase
@@ -159,12 +160,12 @@ const AdminLocations = () => {
           qrCountMap.set(qr.location_id, (qrCountMap.get(qr.location_id) || 0) + 1);
         });
 
-        const today = new Date().toISOString().split("T")[0];
+        const { startUtcIso } = getOrgDayBoundsUtc();
         const { data: attendanceCounts } = await supabase
           .from("attendance_records")
           .select("location_id")
           .in("location_id", locationIds)
-          .gte("recorded_at", `${today}T00:00:00`);
+          .gte("recorded_at", startUtcIso);
 
         attendanceCounts?.forEach((a) => {
           attendanceCountMap.set(a.location_id, (attendanceCountMap.get(a.location_id) || 0) + 1);
@@ -220,11 +221,12 @@ const AdminLocations = () => {
       resetForm();
       setCreateDialogOpen(false);
       fetchLocations(selectedOrg.id);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo crear la ubicación.";
       console.error("Error creating location:", error);
       toast({
         title: "Error",
-        description: error?.message || "No se pudo crear la ubicación.",
+        description: message,
         variant: "destructive",
       });
     } finally {
@@ -271,11 +273,12 @@ const AdminLocations = () => {
       setEditDialogOpen(false);
       setEditingLocation(null);
       fetchLocations(selectedOrg.id);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo actualizar la ubicación.";
       console.error("Error updating location:", error);
       toast({
         title: "Error",
-        description: error?.message || "No se pudo actualizar la ubicación.",
+        description: message,
         variant: "destructive",
       });
     } finally {
@@ -300,11 +303,12 @@ const AdminLocations = () => {
       });
 
       fetchLocations(selectedOrg.id);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo cambiar el estado.";
       console.error("Error toggling location:", error);
       toast({
         title: "Error",
-        description: error?.message || "No se pudo cambiar el estado.",
+        description: message,
         variant: "destructive",
       });
     }
@@ -331,11 +335,12 @@ const AdminLocations = () => {
       setDeleteDialogOpen(false);
       setDeletingLocation(null);
       fetchLocations(selectedOrg.id);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo eliminar. Es posible que tenga registros asociados.";
       console.error("Error deleting location:", error);
       toast({
         title: "Error",
-        description: error?.message || "No se pudo eliminar. Es posible que tenga registros asociados.",
+        description: message,
         variant: "destructive",
       });
     } finally {

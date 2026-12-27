@@ -30,6 +30,7 @@ import { ROUTES } from "@/lib/routes";
 import { useScheduleConfig } from "@/hooks/useScheduleConfig";
 import { supabase } from "@/integrations/supabase/client";
 import { useQrScanner } from "@/hooks/useQrScanner";
+import { getOrgDayBoundsUtc, pairAttendanceSessions, toOrgDateKey } from "@/lib/attendanceTime";
 
 const Employee = () => {
   const navigate = useNavigate();
@@ -71,42 +72,41 @@ const Employee = () => {
     if (!user) return;
     setIsLoadingStatus(true);
     try {
-      const today = new Date().toISOString().split("T")[0];
-      const { data: todayRecords } = await supabase
+      const { dateKey, lookbackUtcIso } = getOrgDayBoundsUtc();
+      const { data: recentRecords } = await supabase
         .from("attendance_records")
         .select(`record_type, recorded_at, locations (name)`)
         .eq("user_id", user.id)
-        .gte("recorded_at", `${today}T00:00:00`)
+        .gte("recorded_at", lookbackUtcIso)
         .order("recorded_at", { ascending: true });
 
-      if (!todayRecords || todayRecords.length === 0) {
+      if (!recentRecords || recentRecords.length === 0) {
         setCurrentStatus({ isWorking: false, location: null, entryTime: null, entryTimestamp: null, hoursWorked: 0, minutesWorked: 0 });
         return;
       }
 
-      const entradas = todayRecords.filter((r) => r.record_type === "entrada");
-      const salidas = todayRecords.filter((r) => r.record_type === "salida");
-
+      const { pairs, openEntry } = pairAttendanceSessions(recentRecords, 16, Date.now());
       let completedMinutes = 0;
-      const pairs = Math.min(entradas.length, salidas.length);
-      for (let i = 0; i < pairs; i++) {
-        const diff = new Date(salidas[i].recorded_at).getTime() - new Date(entradas[i].recorded_at).getTime();
-        if (diff > 0) completedMinutes += diff / (1000 * 60);
+
+      for (const pair of pairs) {
+        if (toOrgDateKey(pair.entrada.recorded_at) === dateKey || toOrgDateKey(pair.salida.recorded_at) === dateKey) {
+          completedMinutes += pair.durationMinutes;
+        }
       }
 
-      const lastRecord = todayRecords[todayRecords.length - 1];
-      const isWorking = lastRecord.record_type === "entrada";
-      const lastEntryTimestamp = isWorking ? new Date(lastRecord.recorded_at) : null;
+      const isWorking = openEntry !== null;
+      const lastEntryTimestamp = openEntry ? new Date(openEntry.recorded_at) : null;
 
-      if (isWorking && lastEntryTimestamp) {
+      if (openEntry && lastEntryTimestamp) {
         const liveMinutes = (Date.now() - lastEntryTimestamp.getTime()) / (1000 * 60);
-        completedMinutes += liveMinutes;
+        if (liveMinutes > 0) completedMinutes += liveMinutes;
       }
 
+      const openLocation = openEntry?.locations as { name?: string } | null | undefined;
       setCurrentStatus({
         isWorking,
-        location: isWorking ? ((lastRecord.locations as any)?.name || "Sin ubicación") : null,
-        entryTime: isWorking ? lastEntryTimestamp!.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : null,
+        location: isWorking ? (openLocation?.name || "Sin ubicación") : null,
+        entryTime: isWorking && lastEntryTimestamp ? lastEntryTimestamp.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : null,
         entryTimestamp: lastEntryTimestamp,
         hoursWorked: Math.floor(completedMinutes / 60),
         minutesWorked: Math.round(completedMinutes % 60),

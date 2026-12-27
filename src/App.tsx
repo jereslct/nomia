@@ -1,3 +1,5 @@
+import { Suspense, lazy } from "react";
+import { Loader2 } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,29 +9,37 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ROUTES } from "@/lib/routes";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
-import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import ScanQR from "./pages/ScanQR";
-import AdminQR from "./pages/AdminQR";
-import Admin from "./pages/Admin";
-import AdminEmployees from "./pages/AdminEmployees";
-import AdminReports from "./pages/AdminReports";
-import AdminLocations from "./pages/AdminLocations";
-import AdminShifts from "./pages/AdminShifts";
-import AdminAbsences from "./pages/AdminAbsences";
-import AdminLegajos from "./pages/AdminLegajos";
-import AdminPayStubs from "./pages/AdminPayStubs";
-import AdminVacations from "./pages/AdminVacations";
 import Employee from "./pages/Employee";
-import History from "./pages/History";
-import Profile from "./pages/Profile";
-import Absences from "./pages/Absences";
-import EmployeeDocuments from "./pages/EmployeeDocuments";
-import PayStubs from "./pages/PayStubs";
-import Vacations from "./pages/Vacations";
 import NotFound from "./pages/NotFound";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const AdminQR = lazy(() => import("./pages/AdminQR"));
+const Admin = lazy(() => import("./pages/Admin"));
+const AdminEmployees = lazy(() => import("./pages/AdminEmployees"));
+const AdminReports = lazy(() => import("./pages/AdminReports"));
+const AdminLocations = lazy(() => import("./pages/AdminLocations"));
+const AdminShifts = lazy(() => import("./pages/AdminShifts"));
+const AdminAbsences = lazy(() => import("./pages/AdminAbsences"));
+const AdminLegajos = lazy(() => import("./pages/AdminLegajos"));
+const AdminPayStubs = lazy(() => import("./pages/AdminPayStubs"));
+const AdminVacations = lazy(() => import("./pages/AdminVacations"));
+const History = lazy(() => import("./pages/History"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Absences = lazy(() => import("./pages/Absences"));
+const EmployeeDocuments = lazy(() => import("./pages/EmployeeDocuments"));
+const PayStubs = lazy(() => import("./pages/PayStubs"));
+const Vacations = lazy(() => import("./pages/Vacations"));
+
+const RouteFallback = () => (
+  <div className="min-h-screen flex items-center justify-center">
+    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+  </div>
+);
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -44,6 +54,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <main id="main-content">
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path={ROUTES.HOME} element={<Index />} />
           <Route path={ROUTES.ACCESO} element={<Auth />} />
@@ -146,6 +157,7 @@ const App = () => (
           } />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </main>
       </BrowserRouter>
     </TooltipProvider>

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getOrgMonthBoundsUtc, pairAttendanceSessions, toOrgDateKey } from "@/lib/attendanceTime";
 
 interface MonthlyStats {
   daysWorked: number;
@@ -8,15 +9,13 @@ interface MonthlyStats {
 }
 
 async function fetchMonthlyStats(userId: string, isAdmin: boolean): Promise<MonthlyStats> {
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
+  const { startUtcIso, endUtcIso } = getOrgMonthBoundsUtc(new Date());
 
   let query = supabase
     .from("attendance_records")
     .select("user_id, record_type, recorded_at")
-    .gte("recorded_at", monthStart)
-    .lte("recorded_at", monthEnd)
+    .gte("recorded_at", startUtcIso)
+    .lte("recorded_at", endUtcIso)
     .order("recorded_at", { ascending: true });
 
   if (!isAdmin) {
@@ -26,29 +25,29 @@ async function fetchMonthlyStats(userId: string, isAdmin: boolean): Promise<Mont
   const { data, error } = await query;
   if (error || !data) return { daysWorked: 0, totalHours: 0, totalMinutes: 0 };
 
-  const byUserDate = new Map<string, { entradas: Date[]; salidas: Date[] }>();
+  const byUser = new Map<string, typeof data>();
   for (const r of data) {
-    const dateKey = `${r.user_id}_${r.recorded_at.split("T")[0]}`;
-    if (!byUserDate.has(dateKey)) byUserDate.set(dateKey, { entradas: [], salidas: [] });
-    const group = byUserDate.get(dateKey)!;
-    if (r.record_type === "entrada") group.entradas.push(new Date(r.recorded_at));
-    else if (r.record_type === "salida") group.salidas.push(new Date(r.recorded_at));
+    if (!byUser.has(r.user_id)) byUser.set(r.user_id, []);
+    byUser.get(r.user_id)!.push(r);
   }
 
-  let daysWithEntry = 0;
+  const daysWithEntry = new Set<string>();
   let totalMinutesWorked = 0;
 
-  byUserDate.forEach((group) => {
-    if (group.entradas.length > 0) daysWithEntry++;
-    const pairs = Math.min(group.entradas.length, group.salidas.length);
-    for (let i = 0; i < pairs; i++) {
-      const diff = group.salidas[i].getTime() - group.entradas[i].getTime();
-      if (diff > 0) totalMinutesWorked += diff / (1000 * 60);
+  byUser.forEach((userRecs, uid) => {
+    for (const r of userRecs) {
+      if (r.record_type === "entrada") {
+        daysWithEntry.add(`${uid}_${toOrgDateKey(r.recorded_at)}`);
+      }
+    }
+    const { pairs } = pairAttendanceSessions(userRecs);
+    for (const pair of pairs) {
+      totalMinutesWorked += pair.durationMinutes;
     }
   });
 
   return {
-    daysWorked: daysWithEntry,
+    daysWorked: daysWithEntry.size,
     totalHours: Math.floor(totalMinutesWorked / 60),
     totalMinutes: Math.round(totalMinutesWorked % 60),
   };

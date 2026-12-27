@@ -10,11 +10,11 @@ El chequeo básico automático no reportó problemas; la inspección sí encontr
 
 React 18, TypeScript, Vite 5, React Router 6, Tailwind y componentes Radix. El navegador realiza consultas y escrituras con RLS. Lovable Cloud proporciona autenticación, PostgreSQL, archivos y funciones: `create-employee`, `send-invitation-email` (Resend), `generate-secure-qr` y `validate-qr-scan`. El dominio publicado usa HTTPS y Cloudflare.
 
-Datos sensibles: identidad, teléfonos, fotos, roles, organizaciones, fichajes, certificados médicos, legajos, recibos y vacaciones. Hay 16 tablas públicas con RLS. Facturación, Comercial y Evaluaciones no tienen rutas actuales; las tablas y el hook de Evaluaciones permanecen y requieren revisión, sin reactivar su interfaz.
+Datos sensibles: identidad, roles, fichajes, certificados, legajos, recibos y vacaciones. Facturación, Comercial y Evaluaciones no tienen rutas; las tablas de Evaluaciones permanecen y requieren revisión.
 
 ## Diagnóstico priorizado
 
-Severidades cualitativas provisionales. No se asignan cifras CVSS 4.0 sin validar condiciones de explotación y efectos; no se confunden avisos de dependencias con vulnerabilidades explotables de Nomia.
+Severidades provisionales, sin explotación realizada. Todos los hallazgos están pendientes de corrección y pruebas.
 
 | ID | Severidad | Evidencia inspeccionada | Impacto y corrección propuesta |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Severidades cualitativas provisionales. No se asignan cifras CVSS 4.0 sin valida
 
 ## Dependencias: N17
 
-El escáner informa 16 avisos sobre seis paquetes directos o transitivos: `ws`, `@remix-run/router`, `react-router`, `lodash`, `xlsx` y `zod`; severidad máxima HIGH. No son 16 vulnerabilidades explotables demostradas de Nomia. SSR no está presente en las rutas inspeccionadas; `xlsx` se usa para exportar y no se encontró `XLSX.read`.
+El escáner informa 16 avisos sobre seis paquetes directos o transitivos: `ws`, `@remix-run/router`, `react-router`, `lodash`, `xlsx` y `zod`; severidad máxima HIGH. No implica 16 vulnerabilidades explotables. No hay SSR en las rutas inspeccionadas ni uso encontrado de `XLSX.read`.
 
 Actualizar a versiones compatibles y verificar alcance real. Comprobar procedencia y disponibilidad de versiones corregidas de SheetJS antes de instalar: no asumir que la sugerencia está en npm. No migrar a Router 7 o Zod 4 sin necesidad; no ocultar vulnerabilidades con overrides.
 
@@ -65,7 +65,7 @@ Cerrar N01–N07: autorización por organización en roles, fichajes, ubicacione
 
 Validar sucursal/turno y compensación del alta (N08); fichaje atómico y deduplicación conservando reingresos (N09); aprobación y saldo de vacaciones transaccionales (N10); secreto QR independiente y verificación criptográfica (N11); esquemas, métodos, cuerpos limitados, cuotas compartidas, CORS explícito y errores genéricos (N12); CSV seguro (N13); referencia privada correcta (N14); auditoría mínima sin secretos (N15); CSP compatible con Google, cámara y preview embebido (N16).
 
-Cargas: límites de tamaño y tipo, contenido real validado en servidor, nombres aleatorios y acceso por organización/destinatario. No afirmar que controles MIME equivalen a antimalware.
+Cargas: límites, contenido real validado en servidor y nombres aleatorios; MIME no equivale a antimalware.
 
 Migraciones aditivas y cambios pequeños. Antes de nuevas restricciones, detectar filas incompatibles y explicar tratamiento; no eliminarlas ni reasignarlas automáticamente. Rotaciones que invaliden accesos, desactivación de demos y cambios de reglas de negocio requieren decisión explícita. No eliminar funciones ni reactivar módulos retirados.
 

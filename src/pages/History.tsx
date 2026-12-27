@@ -15,6 +15,7 @@ import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 import { exportToCSV, exportToExcel, buildTimestamp } from "@/lib/exportUtils";
 import { getOrgMonthBoundsUtc, pairAttendanceSessions, toOrgDateKey } from "@/lib/attendanceTime";
+import { calculateEmployeeLaborSummary, formatMinutesToHours } from "@/lib/laborEngineAr";
 import { format, startOfMonth, addMonths, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
 
@@ -119,13 +120,30 @@ const History = () => {
 
   const monthLabel = format(selectedMonth, "MMMM yyyy", { locale: es });
   const daysWorked = new Set(Object.keys(groupedHistory)).size;
+  const laborSummary = useMemo(
+    () =>
+      calculateEmployeeLaborSummary(
+        history.map((r) => ({ user_id: user?.id || "", record_type: r.record_type, recorded_at: r.recorded_at }))
+      ),
+    [history, user?.id]
+  );
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const canGoNext = selectedMonth < startOfMonth(new Date());
+
+  const getEventLabel = (type: string) => {
+    switch (type) {
+      case "entrada": return "Entrada";
+      case "pausa_inicio": return "Inicio pausa";
+      case "pausa_fin": return "Fin pausa";
+      case "salida": return "Salida";
+      default: return type;
+    }
+  };
 
   const exportColumns = [
     { header: "Fecha", accessor: (r: AttendanceRecord) => format(new Date(r.recorded_at), "dd/MM/yyyy") },
     { header: "Hora", accessor: (r: AttendanceRecord) => format(new Date(r.recorded_at), "HH:mm:ss") },
-    { header: "Tipo", accessor: (r: AttendanceRecord) => r.record_type === "entrada" ? "Entrada" : "Salida" },
+    { header: "Tipo", accessor: (r: AttendanceRecord) => getEventLabel(r.record_type) },
     { header: "Ubicación", accessor: (r: AttendanceRecord) => r.locations?.name || "—" },
   ];
 
@@ -213,6 +231,36 @@ const History = () => {
           </CardContent>
         </Card>
 
+        {/* Transparent Employee LCT Hours Summary */}
+        {!loadingHistory && history.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            <Card className="glass-card">
+              <CardContent className="p-3 text-center">
+                <p className="text-[11px] text-muted-foreground">Normales</p>
+                <p className="font-mono font-bold text-sm">{formatMinutesToHours(laborSummary.regularMinutes)}</p>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardContent className="p-3 text-center">
+                <p className="text-[11px] text-muted-foreground">Extras 50%</p>
+                <p className="font-mono font-bold text-sm text-warning">{formatMinutesToHours(laborSummary.overtime50Minutes)}</p>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardContent className="p-3 text-center">
+                <p className="text-[11px] text-muted-foreground">Extras 100%</p>
+                <p className="font-mono font-bold text-sm text-primary">{formatMinutesToHours(laborSummary.overtime100Minutes)}</p>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardContent className="p-3 text-center">
+                <p className="text-[11px] text-muted-foreground">Nocturnas</p>
+                <p className="font-mono font-bold text-sm">{formatMinutesToHours(laborSummary.nightMinutes)}</p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* History List */}
         {loadingHistory ? (
           <div className="flex items-center justify-center py-12">
@@ -251,15 +299,19 @@ const History = () => {
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                           record.record_type === "entrada"
                             ? "bg-success/10 text-success"
-                            : "bg-destructive/10 text-destructive"
+                            : record.record_type === "pausa_inicio" || record.record_type === "pausa_fin"
+                              ? "bg-warning/10 text-warning"
+                              : "bg-destructive/10 text-destructive"
                         }`}>
                           {record.record_type === "entrada"
                             ? <CheckCircle className="w-4 h-4" />
-                            : <XCircle className="w-4 h-4" />
+                            : record.record_type === "pausa_inicio" || record.record_type === "pausa_fin"
+                              ? <Clock className="w-4 h-4" />
+                              : <XCircle className="w-4 h-4" />
                           }
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium capitalize text-sm">{record.record_type}</p>
+                          <p className="font-medium text-sm">{getEventLabel(record.record_type)}</p>
                           <p className="text-xs text-muted-foreground">
                             {record.locations?.name || "Ubicación no disponible"}
                           </p>

@@ -86,6 +86,20 @@ import {
   buildTimestamp,
 } from "@/lib/exportUtils";
 import {
+  calculateEmployeeLaborSummary,
+  formatMinutesToHours,
+  type LaborAttendanceRecord,
+} from "@/lib/laborEngineAr";
+import {
+  KIT_EQUIPO_WHATSAPP_TEMPLATE,
+  exportBejermanExcel,
+  openPrintableCircularArt71,
+  openPrintableMonthlySheet,
+  type NamedLaborSummary,
+} from "@/lib/laborDocumentGenerators";
+import { useToast } from "@/hooks/use-toast";
+import { Copy, Printer, Scale } from "lucide-react";
+import {
   startOfWeek,
   endOfWeek,
   startOfMonth,
@@ -217,6 +231,7 @@ const EmployeeCombobox = ({ employees, value, onValueChange }: EmployeeComboboxP
 
 const AdminReports = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { user, isAdmin, loading: authLoading } = useAuth();
   const { config: scheduleConfig } = useScheduleConfig();
 
@@ -653,6 +668,105 @@ const fetchRecords = async (orgIds: string[]) => {
     );
   };
 
+  const lctSummaries = useMemo((): NamedLaborSummary[] => {
+    const byUser = new Map<string, LaborAttendanceRecord[]>();
+    for (const r of filteredRecords) {
+      if (!byUser.has(r.user_id)) byUser.set(r.user_id, []);
+      byUser.get(r.user_id)!.push({
+        id: r.id,
+        user_id: r.user_id,
+        record_type: r.record_type,
+        recorded_at: r.recorded_at,
+        location_id: r.location_id,
+        location_name: locations.get(r.location_id)?.name,
+      });
+    }
+
+    const items: NamedLaborSummary[] = [];
+    byUser.forEach((userRecs, uid) => {
+      items.push({
+        fullName: profiles.get(uid)?.full_name || `Usuario ${uid.slice(0, 8)}`,
+        summary: calculateEmployeeLaborSummary(userRecs),
+      });
+    });
+
+    return items.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }, [filteredRecords, profiles, locations]);
+
+  const lctTotals = useMemo(() => {
+    return lctSummaries.reduce(
+      (acc, item) => ({
+        regular: acc.regular + item.summary.regularMinutes,
+        ot50: acc.ot50 + item.summary.overtime50Minutes,
+        ot100: acc.ot100 + item.summary.overtime100Minutes,
+        night: acc.night + item.summary.nightMinutes,
+        restAlerts: acc.restAlerts + item.summary.restViolations.length,
+      }),
+      { regular: 0, ot50: 0, ot100: 0, night: 0, restAlerts: 0 }
+    );
+  }, [lctSummaries]);
+
+  const activeOrgName =
+    orgFilter === "all"
+      ? organizations[0]?.name || "Mi Organización"
+      : organizations.find((o) => o.id === orgFilter)?.name || "Mi Organización";
+
+  const handleExportBejerman = () => {
+    const profileMap = new Map<string, string>();
+    profiles.forEach((p, id) => profileMap.set(id, p.full_name));
+    const locationMap = new Map<string, string>();
+    locations.forEach((l, id) => locationMap.set(id, l.name));
+    exportBejermanExcel(
+      lctSummaries,
+      filteredRecords.map((r) => ({ ...r, location_name: locationMap.get(r.location_id) })),
+      profileMap,
+      locationMap,
+      periodLabel
+    );
+  };
+
+  const handlePrintMonthlyPdf = () => {
+    const ok = openPrintableMonthlySheet({
+      organizationName: activeOrgName,
+      periodLabel,
+      items: lctSummaries,
+    });
+    if (!ok) {
+      toast({
+        title: "Ventana bloqueada",
+        description: "Habilitá las ventanas emergentes para imprimir o guardar el PDF.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePrintCircular = () => {
+    const ok = openPrintableCircularArt71({ organizationName: activeOrgName });
+    if (!ok) {
+      toast({
+        title: "Ventana bloqueada",
+        description: "Habilitá las ventanas emergentes para imprimir la circular Art. 71 LCT.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleCopyWhatsAppKit = async () => {
+    try {
+      await navigator.clipboard.writeText(KIT_EQUIPO_WHATSAPP_TEMPLATE);
+      toast({
+        title: "Mensaje copiado",
+        description: "Ya podés pegarlo en el grupo de WhatsApp de tu equipo.",
+      });
+    } catch {
+      toast({
+        title: "No se pudo copiar",
+        description: "Verificá los permisos del portapapeles en tu navegador.",
+        variant: "destructive",
+      });
+    }
+  };
+
   if (authLoading || loadingOrgs) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -716,6 +830,20 @@ const fetchRecords = async (orgIds: string[]) => {
                 <DropdownMenuItem onClick={handleExportCompleteExcel}>
                   <FileSpreadsheet className="w-4 h-4 mr-2" />
                   Reporte completo (Excel)
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Liquidación Laboral AR</DropdownMenuLabel>
+                <DropdownMenuItem onClick={handleExportBejerman} disabled={lctSummaries.length === 0}>
+                  <Scale className="w-4 h-4 mr-2" />
+                  Excel Contable (Bejerman)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePrintMonthlyPdf} disabled={lctSummaries.length === 0}>
+                  <Printer className="w-4 h-4 mr-2" />
+                  PDF mensual firmable
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePrintCircular}>
+                  <FileText className="w-4 h-4 mr-2" />
+                  Circular Art. 71 LCT
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -927,6 +1055,10 @@ const fetchRecords = async (orgIds: string[]) => {
                   <TrendingUp className="w-4 h-4 mr-2" />
                   Puntualidad
                 </TabsTrigger>
+                <TabsTrigger value="lct">
+                  <Scale className="w-4 h-4 mr-2" />
+                  Liquidación LCT
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="daily">
@@ -1017,6 +1149,107 @@ const fetchRecords = async (orgIds: string[]) => {
                             <Progress value={100 - globalStats.punctualityPct} className="h-2 [&>div]:bg-warning" />
                           </div>
                         </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="lct">
+                <Card className="glass-card">
+                  <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Scale className="w-5 h-5 text-primary" />
+                        Pre-liquidación Laboral Argentina (Ley 11.544 y LCT)
+                      </CardTitle>
+                      <CardDescription>
+                        Cálculo automático de normales (8h/48h), extras 50%, extras 100% (sáb post-13h/dom/feriados AR), nocturnas y descanso 12h
+                      </CardDescription>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" onClick={handleExportBejerman} disabled={lctSummaries.length === 0}>
+                        <FileSpreadsheet className="w-4 h-4 mr-1.5" />
+                        Excel Bejerman
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handlePrintMonthlyPdf} disabled={lctSummaries.length === 0}>
+                        <Printer className="w-4 h-4 mr-1.5" />
+                        PDF firmable
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handlePrintCircular}>
+                        <FileText className="w-4 h-4 mr-1.5" />
+                        Circular Art. 71
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handleCopyWhatsAppKit}>
+                        <Copy className="w-4 h-4 mr-1.5" />
+                        Kit WhatsApp
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                      <div className="p-3 rounded-xl bg-muted/50">
+                        <p className="text-xs text-muted-foreground">Normales</p>
+                        <p className="font-mono font-bold">{formatMinutesToHours(lctTotals.regular)}</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-warning/10">
+                        <p className="text-xs text-muted-foreground">Extras 50%</p>
+                        <p className="font-mono font-bold text-warning">{formatMinutesToHours(lctTotals.ot50)}</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-primary/10">
+                        <p className="text-xs text-muted-foreground">Extras 100%</p>
+                        <p className="font-mono font-bold text-primary">{formatMinutesToHours(lctTotals.ot100)}</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-muted/50">
+                        <p className="text-xs text-muted-foreground">Nocturnas</p>
+                        <p className="font-mono font-bold">{formatMinutesToHours(lctTotals.night)}</p>
+                      </div>
+                      <div className={`p-3 rounded-xl ${lctTotals.restAlerts > 0 ? "bg-destructive/10" : "bg-success/10"}`}>
+                        <p className="text-xs text-muted-foreground">Alertas &lt;12h</p>
+                        <p className={`font-mono font-bold ${lctTotals.restAlerts > 0 ? "text-destructive" : "text-success"}`}>
+                          {lctTotals.restAlerts}
+                        </p>
+                      </div>
+                    </div>
+
+                    {lctSummaries.length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-8">
+                        No hay registros cerrados en este período para liquidar.
+                      </p>
+                    ) : (
+                      <div className="rounded-lg border border-border overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-muted/50">
+                              <TableHead>Empleado</TableHead>
+                              <TableHead className="text-right">Normales</TableHead>
+                              <TableHead className="text-right">Extras 50%</TableHead>
+                              <TableHead className="text-right">Extras 100%</TableHead>
+                              <TableHead className="text-right">Nocturnas</TableHead>
+                              <TableHead className="text-center">Descanso &lt;12h</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {lctSummaries.map((item) => (
+                              <TableRow key={item.summary.userId}>
+                                <TableCell className="font-medium">{item.fullName}</TableCell>
+                                <TableCell className="text-right font-mono">{formatMinutesToHours(item.summary.regularMinutes)}</TableCell>
+                                <TableCell className="text-right font-mono text-warning">{formatMinutesToHours(item.summary.overtime50Minutes)}</TableCell>
+                                <TableCell className="text-right font-mono text-primary">{formatMinutesToHours(item.summary.overtime100Minutes)}</TableCell>
+                                <TableCell className="text-right font-mono">{formatMinutesToHours(item.summary.nightMinutes)}</TableCell>
+                                <TableCell className="text-center">
+                                  {item.summary.restViolations.length > 0 ? (
+                                    <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30">
+                                      {item.summary.restViolations.length} alerta(s)
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-xs text-success">OK</span>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
                       </div>
                     )}
                   </CardContent>

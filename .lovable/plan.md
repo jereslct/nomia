@@ -53,7 +53,7 @@ Actualizar a versiones compatibles y verificar alcance real. Comprobar procedenc
 - No se halló suite de tests. Registro build OK; no prueba seguridad. Sin lint, tests ni ataques en esta fase.
 - No se demostraron inyecciones ni XSS. CVSS 4.0 pendiente de validar explotación.
 
-## Ejecución tras aprobación
+## Correcciones propuestas
 
 ### 1. Completar evidencia y resolver HIGH
 

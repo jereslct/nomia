@@ -284,6 +284,15 @@ const Employee = () => {
             <DialogTitle className="text-center">Escanear Código QR</DialogTitle>
           </DialogHeader>
           <div className="flex-1 flex flex-col p-4 space-y-4">
+            <p role="status" className="sr-only">
+              {scanner.status === "success"
+                ? scanner.verificationStatus === "flagged"
+                  ? "Fichaje registrado. Queda para aprobación del encargado."
+                  : "Fichaje registrado."
+                : scanner.status === "error"
+                  ? scanner.errorMessage || "No se pudo fichar."
+                  : ""}
+            </p>
             <div className="relative aspect-square rounded-2xl overflow-hidden bg-foreground/5 max-w-sm mx-auto w-full">
               {scanner.status === "idle" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6">

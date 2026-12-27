@@ -739,8 +739,8 @@ const Admin = () => {
               </Button>
             </Link>
             <div>
-              <h1 className="font-bold text-lg">Panel de Administrador</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">Monitor en vivo de asistencia</p>
+              <h1 className="font-bold text-lg">En vivo</h1>
+              <p className="text-xs text-muted-foreground hidden sm:block">Quién está hoy y qué falta resolver</p>
             </div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -769,7 +769,7 @@ const Admin = () => {
 
       <main className="container mx-auto px-4 py-8 space-y-8">
         {/* Quick Navigation */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 lg:hidden">
           <Link to={ROUTES.ADMIN_EMPLEADOS}>
             <Button variant="outline" size="sm" className="gap-2">
               <Users className="w-4 h-4 text-primary" />

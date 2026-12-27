@@ -13,7 +13,6 @@ import {
   Settings,
   ChevronRight,
   CheckCircle,
-  XCircle,
   Loader2,
   AlertCircle,
   BarChart3,
@@ -384,7 +383,7 @@ const Dashboard = () => {
       <main className="container mx-auto px-4 py-8 max-w-6xl space-y-6">
         {/* Pending Invitations Alert */}
         {isAdmin && pendingCount > 0 && !alertDismissed && (
-          <div className="flex items-center gap-3 p-4 rounded-xl bg-warning/10 border border-warning/20">
+          <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-warning/10 border border-warning/20">
             <div className="w-10 h-10 rounded-xl bg-warning/20 flex items-center justify-center shrink-0">
               <Mail className="w-5 h-5 text-warning" />
             </div>
@@ -495,8 +494,8 @@ const Dashboard = () => {
                       <span className="w-4 h-4 rounded-full bg-destructive animate-pulse" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold">Administración</h3>
-                      <p className="hidden sm:block text-sm text-muted-foreground">Monitor en vivo</p>
+                      <h3 className="font-semibold">En vivo</h3>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Quién está hoy</p>
                     </div>
                     <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
@@ -549,7 +548,7 @@ const Dashboard = () => {
             </>
           ) : (
             <>
-              <Link to={ROUTES.ESCANEAR}>
+              <Link to={ROUTES.ESCANEAR} className="col-span-2">
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
                   <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
                     <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center animate-pulse-glow">
@@ -1040,11 +1039,11 @@ const Dashboard = () => {
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                         record.record_type === "entrada" 
                           ? isEntryLate ? "bg-warning/10 text-warning" : "bg-success/10 text-success"
-                          : "bg-destructive/10 text-destructive"
+                          : "bg-muted text-muted-foreground"
                       }`}>
                         {record.record_type === "entrada" 
                           ? isEntryLate ? <AlertCircle className="w-5 h-5" /> : <CheckCircle className="w-5 h-5" />
-                          : <XCircle className="w-5 h-5" />
+                          : <LogOut className="w-5 h-5" />
                         }
                       </div>
                       <div className="flex-1 min-w-0">

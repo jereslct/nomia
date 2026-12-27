@@ -20,6 +20,7 @@ import {
   KeyRound,
   CheckCircle,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate } from "react-router-dom";
@@ -52,7 +53,7 @@ function centerAspectCrop(
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, profile, role, loading } = useAuth();
+  const { user, profile, role, loading, signOut } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -63,7 +64,10 @@ const Profile = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
-  // Password change
+  // Account deletion (Apple 5.1.1(v) parity)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -269,6 +273,35 @@ const Profile = () => {
       toast({ title: "Error", description: message, variant: "destructive" });
     } finally {
       setIsChangingPassword(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmation.trim().toUpperCase() !== "ELIMINAR") return;
+    setIsDeletingAccount(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-own-account", {
+        body: { confirmation: "ELIMINAR" },
+      });
+      if (error || !data?.success) {
+        const message =
+          (data as { error?: string } | null)?.error ||
+          error?.message ||
+          "No se pudo eliminar tu cuenta.";
+        throw new Error(message);
+      }
+      await signOut();
+      toast({
+        title: "Cuenta eliminada",
+        description: "Tu cuenta y datos de acceso fueron eliminados permanentemente.",
+      });
+      navigate(ROUTES.HOME);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "No se pudo eliminar la cuenta.";
+      toast({ title: "No se pudo eliminar", description: message, variant: "destructive" });
+    } finally {
+      setIsDeletingAccount(false);
     }
   };
 
@@ -555,7 +588,79 @@ const Profile = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Danger Zone: Permanent Account Deletion (Apple 5.1.1(v) / Ley 25.326) */}
+        <Card className="border-destructive/40 bg-destructive/5 mt-6">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2 text-destructive">
+              <Trash2 className="w-5 h-5" />
+              Eliminar mi cuenta
+            </CardTitle>
+            <CardDescription>
+              Elimina permanentemente tu acceso y tus datos personales de perfil en Nomia. Esta acción no se puede deshacer.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setDeleteConfirmation("");
+                setDeleteDialogOpen(true);
+              }}
+              className="w-full"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Eliminar mi cuenta definitivamente
+            </Button>
+          </CardContent>
+        </Card>
       </main>
+
+      {/* Account Deletion Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive">Confirmar eliminación de cuenta</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2 text-sm text-muted-foreground">
+            <p>
+              Esta acción elimina tu cuenta de usuario de forma irreversible. Si sos titular de una organización con empleados activos, primero desvinculá al equipo.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="deleteConfirmInput">
+                Escribí <strong className="text-foreground">ELIMINAR</strong> para confirmar
+              </Label>
+              <Input
+                id="deleteConfirmInput"
+                value={deleteConfirmation}
+                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                placeholder="ELIMINAR"
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={isDeletingAccount}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteAccount}
+              disabled={isDeletingAccount || deleteConfirmation.trim().toUpperCase() !== "ELIMINAR"}
+            >
+              {isDeletingAccount ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Eliminando...</>
+              ) : (
+                "Eliminar definitivamente"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Crop Dialog */}
       <Dialog open={cropDialogOpen} onOpenChange={setCropDialogOpen}>

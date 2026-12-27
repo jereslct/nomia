@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Nomia",
+    "slug": "nomia",
+    "scheme": "nomia",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "bundleIdentifier": "space.letschange.nomia",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Nomia usa la cámara únicamente para escanear el código QR de tu sucursal o adjuntar comprobantes.",
+        "NSLocationWhenInUseUsageDescription": "Nomia verifica tu ubicación únicamente durante 1 segundo al escanear el Cartel QR de tu sucursal. Nunca rastreamos en segundo plano.",
+        "NSFaceIDUsageDescription": "Nomia usa Face ID para abrir tu sesión y fichar en menos de 3 segundos."
+      }
+    },
+    "android": {
+      "package": "space.letschange.nomia",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nomia usa la cámara únicamente para escanear el código QR de tu sucursal o adjuntar comprobantes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Nomia verifica tu ubicación únicamente durante 1 segundo al escanear el Cartel QR de tu sucursal.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Nomia usa Face ID para abrir tu sesión y fichar en menos de 3 segundos."
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

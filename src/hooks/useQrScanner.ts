@@ -53,17 +53,18 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       stream.getTracks().forEach((track) => track.stop());
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errName = err instanceof Error ? err.name : "";
       let msg = "No se pudo acceder a la cámara.";
-      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+      if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
         msg = "Permiso de cámara denegado. Ve a Ajustes > Safari > Cámara y permite el acceso.";
-      } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+      } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
         msg = "No se encontró ninguna cámara en tu dispositivo.";
-      } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+      } else if (errName === "NotReadableError" || errName === "TrackStartError") {
         msg = "La cámara está siendo usada por otra aplicación.";
-      } else if (err.name === "OverconstrainedError") {
+      } else if (errName === "OverconstrainedError") {
         msg = "No se pudo configurar la cámara correctamente.";
-      } else if (err.name === "SecurityError") {
+      } else if (errName === "SecurityError") {
         msg = "Acceso a cámara bloqueado. Asegúrate de usar HTTPS.";
       }
       toast({ title: "Error de cámara", description: msg, variant: "destructive" });
@@ -76,7 +77,9 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
       try {
         await scannerRef.current.stop();
         scannerRef.current = null;
-      } catch {}
+      } catch {
+        // Ignore stop errors when scanner is already halted
+      }
     }
     setStatus("idle");
     setRecordType(null);
@@ -97,7 +100,8 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
         body: { qr_code: qrCode, force_reentry: forceReentry, request_id:scanRequest.current.id },
       });
 
-      const responseData = response.data || (response.error as any)?.context || response.error;
+      const errorObj = response.error as { context?: unknown; message?: string } | null;
+      const responseData = response.data || errorObj?.context || response.error;
       const parsed = typeof responseData === "string"
         ? (() => { try { return JSON.parse(responseData); } catch { return null; } })()
         : responseData;
@@ -133,8 +137,9 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
       });
 
       onSuccess?.(parsed.record_type, parsed.message);
-    } catch (err: any) {
-      setError("Error inesperado.", `UNEXPECTED: ${err?.message}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      setError("Error inesperado.", `UNEXPECTED: ${message}`);
       toast({ title: "Error", description: "Error inesperado.", variant: "destructive" });
     }
   }, [user, onSuccess, toast, setError]);
@@ -171,9 +176,11 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
 
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const opts: ConstructorParameters<typeof Html5Qrcode>[1] = { verbose: false };
+      const opts: ConstructorParameters<typeof Html5Qrcode>[1] & {
+        experimentalFeatures?: { useBarCodeDetectorIfSupported: boolean };
+      } = { verbose: false };
       if (useBarCodeDetector) {
-        (opts as any).experimentalFeatures = { useBarCodeDetectorIfSupported: true };
+        opts.experimentalFeatures = { useBarCodeDetectorIfSupported: true };
       }
       const html5QrCode = new Html5Qrcode(elementId, opts);
       scannerRef.current = html5QrCode;
@@ -221,7 +228,9 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
       await navigator.clipboard.writeText(`Error: ${errorMessage}\nCódigo: ${errorCode}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {}
+    } catch {
+      // Clipboard API may be unavailable or denied in this context
+    }
   }, [errorMessage, errorCode]);
 
   useEffect(() => {

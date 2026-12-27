@@ -14,7 +14,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 import { exportToCSV, exportToExcel, buildTimestamp } from "@/lib/exportUtils";
-import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
+import { getOrgMonthBoundsUtc, pairAttendanceSessions, toOrgDateKey } from "@/lib/attendanceTime";
+import { format, startOfMonth, addMonths, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
 
 interface AttendanceRecord {
@@ -53,16 +54,15 @@ const History = () => {
     if (!user) return;
     setLoadingHistory(true);
     try {
-      const monthStart = startOfMonth(selectedMonth);
-      const monthEnd = endOfMonth(selectedMonth);
+      const { startUtcIso, endUtcIso } = getOrgMonthBoundsUtc(selectedMonth);
       const offset = (page - 1) * PAGE_SIZE;
 
       const { count } = await supabase
         .from("attendance_records")
         .select("id", { count: "exact", head: true })
         .eq("user_id", user.id)
-        .gte("recorded_at", monthStart.toISOString())
-        .lte("recorded_at", monthEnd.toISOString());
+        .gte("recorded_at", startUtcIso)
+        .lte("recorded_at", endUtcIso);
 
       setTotalCount(count || 0);
 
@@ -70,8 +70,8 @@ const History = () => {
         .from("attendance_records")
         .select(`id, record_type, recorded_at, location_id, locations (name)`)
         .eq("user_id", user.id)
-        .gte("recorded_at", monthStart.toISOString())
-        .lte("recorded_at", monthEnd.toISOString())
+        .gte("recorded_at", startUtcIso)
+        .lte("recorded_at", endUtcIso)
         .order("recorded_at", { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1);
 
@@ -91,7 +91,7 @@ const History = () => {
 
   const groupedHistory = useMemo(() => {
     return history.reduce((acc, record) => {
-      const date = record.recorded_at.split("T")[0];
+      const date = toOrgDateKey(record.recorded_at);
       if (!acc[date]) acc[date] = [];
       acc[date].push(record);
       return acc;
@@ -108,22 +108,10 @@ const History = () => {
   };
 
   const calculateHours = (records: AttendanceRecord[]) => {
-    const sorted = [...records].sort(
-      (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()
-    );
+    const { pairs } = pairAttendanceSessions(records);
+    if (pairs.length === 0) return "—";
 
-    const entradas = sorted.filter((r) => r.record_type === "entrada");
-    const salidas = sorted.filter((r) => r.record_type === "salida");
-    const pairs = Math.min(entradas.length, salidas.length);
-
-    if (pairs === 0) return "—";
-
-    let totalMinutes = 0;
-    for (let i = 0; i < pairs; i++) {
-      const diff = new Date(salidas[i].recorded_at).getTime() - new Date(entradas[i].recorded_at).getTime();
-      if (diff > 0) totalMinutes += diff / (1000 * 60);
-    }
-
+    const totalMinutes = pairs.reduce((sum, pair) => sum + pair.durationMinutes, 0);
     const hours = Math.floor(totalMinutes / 60);
     const minutes = Math.round(totalMinutes % 60);
     return `${hours}h ${minutes}m`;

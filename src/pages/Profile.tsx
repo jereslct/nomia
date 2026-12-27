@@ -250,8 +250,9 @@ const Profile = () => {
       toast({ title: "Contraseña actualizada", description: "Tu contraseña ha sido cambiada exitosamente." });
       setNewPassword("");
       setConfirmPassword("");
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message || "No se pudo cambiar la contraseña.", variant: "destructive" });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo cambiar la contraseña.";
+      toast({ title: "Error", description: message, variant: "destructive" });
     } finally {
       setIsChangingPassword(false);
     }

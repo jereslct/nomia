@@ -39,6 +39,16 @@ import { useAuth } from "@/hooks/useAuth";
 import { useScheduleConfig } from "@/hooks/useScheduleConfig";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveOrganizationId } from "@/lib/organizationAccess";
+import {
+  getOrgDayBoundsUtc,
+  isEntryOnTime,
+  pairAttendanceSessions,
+  parseWorkShiftToSchedule,
+  resolveEmployeeSchedule,
+  toOrgDateKey,
+  type ShiftSchedule,
+} from "@/lib/attendanceTime";
 import { PieChart, Pie, Cell } from "recharts";
 import QRCode from "react-qr-code";
 
@@ -96,16 +106,8 @@ const getInitials = (name: string) => {
     .slice(0, 2);
 };
 
-const isLateForSchedule = (
-  entryTime: string,
-  entryHour: number,
-  entryMinute: number,
-  toleranceMinutes: number
-): boolean => {
-  const entryDate = new Date(entryTime);
-  const totalEntryMinutes = entryDate.getHours() * 60 + entryDate.getMinutes();
-  const deadlineMinutes = entryHour * 60 + entryMinute + toleranceMinutes;
-  return totalEntryMinutes > deadlineMinutes;
+const isLateForSchedule = (entryTime: string, schedule: ShiftSchedule): boolean => {
+  return !isEntryOnTime(entryTime, schedule);
 };
 
 const formatTime = (isoString: string): string => {
@@ -208,13 +210,15 @@ const Admin = () => {
     if (!user) return;
 
     try {
-      const { data: existingOrgs } = await supabase
-        .from("organizations")
-        .select("id")
-        .order("created_at", { ascending: true })
-        .limit(1);
-
-      const orgId = existingOrgs?.[0]?.id;
+      let orgId = await resolveOrganizationId(user.id, isAdmin);
+      if (!orgId) {
+        const { data: existingOrgs } = await supabase
+          .from("organizations")
+          .select("id")
+          .order("created_at", { ascending: true })
+          .limit(1);
+        orgId = existingOrgs?.[0]?.id ?? null;
+      }
       if (!orgId) return;
 
       setOrganizationId(orgId);
@@ -305,7 +309,7 @@ const Admin = () => {
     setManualRecordType(
       employee?.status === "presente" || employee?.status === "tarde" ? "salida" : "entrada"
     );
-    setManualDate(now.toISOString().split("T")[0]);
+    setManualDate(toOrgDateKey(now));
     setManualTime(
       `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     );
@@ -398,7 +402,7 @@ const Admin = () => {
 
   const fetchTodayAttendance = async () => {
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const { dateKey, lookbackUtcIso } = getOrgDayBoundsUtc();
 
       const { data: records, error } = await supabase
         .from("attendance_records")
@@ -416,7 +420,7 @@ const Admin = () => {
             )
           )
         `)
-        .gte("recorded_at", `${today}T00:00:00`)
+        .gte("recorded_at", lookbackUtcIso)
         .order("recorded_at", { ascending: true });
 
       if (error) {
@@ -427,7 +431,7 @@ const Admin = () => {
 
       const userIds = [...new Set(records?.map((r) => r.user_id) || [])];
 
-      let profilesMap = new Map<string, { full_name: string; avatar_url: string | null }>();
+      const profilesMap = new Map<string, { full_name: string; avatar_url: string | null }>();
 
       if (userIds.length > 0) {
         const { data: profiles } = await supabase
@@ -445,14 +449,38 @@ const Admin = () => {
         profiles: profilesMap.get(r.user_id) || null,
       })) || [];
 
-      // Fetch all org members for absent calculation
+      // Fetch all org members and assigned shifts
       const resolvedOrgId = organizationId || scheduleOrgId;
       let allMembersMap = new Map<string, { full_name: string; avatar_url: string | null }>();
+      const assignedShiftByUser = new Map<string, ShiftSchedule>();
       if (resolvedOrgId) {
         allMembersMap = await fetchOrgMembers(resolvedOrgId);
+
+        const [{ data: orgShifts }, { data: assignments }] = await Promise.all([
+          supabase
+            .from("work_shifts")
+            .select("id, start_time, end_time, entry_grace_minutes, exit_grace_minutes")
+            .eq("organization_id", resolvedOrgId),
+          supabase
+            .from("employee_assignments")
+            .select("user_id, shift_id")
+            .eq("organization_id", resolvedOrgId)
+            .not("shift_id", "is", null),
+        ]);
+
+        const shiftById = new Map<string, ShiftSchedule>();
+        orgShifts?.forEach((s) => {
+          shiftById.set(s.id, parseWorkShiftToSchedule(s));
+        });
+        assignments?.forEach((a) => {
+          if (a.shift_id) {
+            const schedule = shiftById.get(a.shift_id);
+            if (schedule) assignedShiftByUser.set(a.user_id, schedule);
+          }
+        });
       }
 
-      processRecords(recordsWithProfiles as AttendanceRecord[], allMembersMap);
+      processRecords(recordsWithProfiles as AttendanceRecord[], allMembersMap, dateKey, assignedShiftByUser);
     } catch (error) {
       console.error("Error:", error);
     } finally {
@@ -462,7 +490,9 @@ const Admin = () => {
 
   const processRecords = (
     records: AttendanceRecord[],
-    allMembersMap: Map<string, { full_name: string; avatar_url: string | null }>
+    allMembersMap: Map<string, { full_name: string; avatar_url: string | null }>,
+    todayKey: string,
+    assignedShiftByUser: ReadonlyMap<string, ShiftSchedule>
   ) => {
     const userRecords = new Map<string, AttendanceRecord[]>();
 
@@ -474,27 +504,31 @@ const Admin = () => {
 
     const employeeStatuses: EmployeeStatus[] = [];
     const newLateIds = new Set<string>();
+    const nowMs = Date.now();
+    const seenUserIds = new Set<string>();
 
-    userRecords.forEach((userRecs, userId) => {
-      userRecs.sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
+    userRecords.forEach((allUserRecs, userId) => {
+      const { openEntry } = pairAttendanceSessions(allUserRecs, 16, nowMs);
+      const todayRecs = allUserRecs.filter((r) => toOrgDateKey(r.recorded_at) === todayKey);
 
-      const firstEntry = userRecs.find((r) => r.record_type === "entrada");
-      const lastRecord = userRecs[userRecs.length - 1];
-      const lastExit = userRecs.filter((r) => r.record_type === "salida").pop();
+      if (todayRecs.length === 0 && !openEntry) {
+        return;
+      }
+
+      seenUserIds.add(userId);
+      const relevantRecs = todayRecs.length > 0 ? todayRecs : openEntry ? [openEntry] : [];
+      relevantRecs.sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
+
+      const firstEntry = relevantRecs.find((r) => r.record_type === "entrada") ?? openEntry ?? undefined;
+      const lastExit = relevantRecs.filter((r) => r.record_type === "salida").pop();
+      const employeeSchedule = resolveEmployeeSchedule(userId, assignedShiftByUser, scheduleConfig);
 
       let status: "presente" | "tarde" | "finalizado" | "ausente" = "ausente";
 
       if (firstEntry) {
-        if (lastRecord.record_type === "salida") {
+        if (!openEntry && lastExit) {
           status = "finalizado";
-        } else if (
-          isLateForSchedule(
-            firstEntry.recorded_at,
-            scheduleConfig.entryHour,
-            scheduleConfig.entryMinute,
-            scheduleConfig.entryToleranceMinutes
-          )
-        ) {
+        } else if (isLateForSchedule(firstEntry.recorded_at, employeeSchedule)) {
           status = "tarde";
           newLateIds.add(userId);
         } else {
@@ -520,9 +554,9 @@ const Admin = () => {
       });
     });
 
-    // Add absent org members (those with no records today)
+    // Add absent org members (those with no records today and no open overnight shift)
     allMembersMap.forEach((profile, memberId) => {
-      if (!userRecords.has(memberId)) {
+      if (!seenUserIds.has(memberId)) {
         employeeStatuses.push({
           id: memberId,
           user_id: memberId,

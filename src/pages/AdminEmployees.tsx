@@ -39,6 +39,13 @@ import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  getOrgDayBoundsUtc,
+  isEntryOnTime,
+  parseWorkShiftToSchedule,
+  resolveEmployeeSchedule,
+  type ShiftSchedule,
+} from "@/lib/attendanceTime";
 import { z } from "zod";
 
 interface Organization {
@@ -318,7 +325,7 @@ const AdminEmployees = () => {
         ?.filter((m) => m.user_id && m.status === "accepted")
         .map((m) => m.user_id) as string[];
 
-      let profilesMap = new Map<string, { full_name: string; avatar_url: string | null; phone_number: string | null }>();
+      const profilesMap = new Map<string, { full_name: string; avatar_url: string | null; phone_number: string | null }>();
 
       if (acceptedUserIds?.length > 0) {
         const { data: profiles } = await supabase
@@ -331,40 +338,57 @@ const AdminEmployees = () => {
         });
       }
 
-      // Fetch today's attendance to determine entry status
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      // Fetch today's attendance in org timezone to determine entry status
+      const { startUtcIso, endUtcIso } = getOrgDayBoundsUtc();
+      const entryStatusMap = new Map<string, "a_tiempo" | "tarde" | "ausente">();
 
-      let entryStatusMap = new Map<string, "a_tiempo" | "tarde" | "ausente">();
+      const fallbackSchedule: ShiftSchedule = {
+        entryHour: 9,
+        entryMinute: 0,
+        exitHour: 18,
+        exitMinute: 0,
+        entryToleranceMinutes: 15,
+        exitToleranceMinutes: 60,
+      };
 
-      // Fetch work shift for this org to know start_time and grace
-      let shiftStartTime = "09:00";
-      let graceMinutes = 15;
-      
-      const { data: shiftData } = await supabase
-        .from("work_shifts")
-        .select("start_time, entry_grace_minutes")
-        .eq("organization_id", orgId)
-        .eq("is_default", true)
-        .maybeSingle();
+      const [{ data: orgShifts }, { data: assignments }] = await Promise.all([
+        supabase
+          .from("work_shifts")
+          .select("id, start_time, end_time, entry_grace_minutes, exit_grace_minutes, is_default")
+          .eq("organization_id", orgId),
+        supabase
+          .from("employee_assignments")
+          .select("user_id, shift_id")
+          .eq("organization_id", orgId)
+          .not("shift_id", "is", null),
+      ]);
 
-      if (shiftData) {
-        shiftStartTime = shiftData.start_time;
-        graceMinutes = shiftData.entry_grace_minutes;
-      }
+      const shiftById = new Map<string, ShiftSchedule>();
+      let defaultSchedule = fallbackSchedule;
+      orgShifts?.forEach((s) => {
+        const parsed = parseWorkShiftToSchedule(s);
+        shiftById.set(s.id, parsed);
+        if (s.is_default) defaultSchedule = parsed;
+      });
+
+      const assignedShiftByUser = new Map<string, ShiftSchedule>();
+      assignments?.forEach((a) => {
+        if (a.shift_id) {
+          const schedule = shiftById.get(a.shift_id);
+          if (schedule) assignedShiftByUser.set(a.user_id, schedule);
+        }
+      });
 
       if (acceptedUserIds?.length > 0) {
         const { data: attendanceRecords } = await supabase
           .from("attendance_records")
           .select("user_id, record_type, recorded_at")
           .in("user_id", acceptedUserIds)
-          .gte("recorded_at", today.toISOString())
-          .lt("recorded_at", tomorrow.toISOString())
+          .gte("recorded_at", startUtcIso)
+          .lte("recorded_at", endUtcIso)
           .order("recorded_at", { ascending: true });
 
-        // For each user, find their first "entrada" and compare with shift
+        // For each user, find their first "entrada" and compare with their assigned shift
         const userFirstEntry = new Map<string, string>();
         attendanceRecords?.forEach((r) => {
           if (r.record_type === "entrada" && !userFirstEntry.has(r.user_id)) {
@@ -377,11 +401,8 @@ const AdminEmployees = () => {
           if (!firstEntry) {
             entryStatusMap.set(userId, "ausente");
           } else {
-            const entryDate = new Date(firstEntry);
-            const [startH, startM] = shiftStartTime.split(":").map(Number);
-            const limitDate = new Date(entryDate);
-            limitDate.setHours(startH, startM + graceMinutes, 0, 0);
-            entryStatusMap.set(userId, entryDate <= limitDate ? "a_tiempo" : "tarde");
+            const schedule = resolveEmployeeSchedule(userId, assignedShiftByUser, defaultSchedule);
+            entryStatusMap.set(userId, isEntryOnTime(firstEntry, schedule) ? "a_tiempo" : "tarde");
           }
         });
       }
@@ -435,7 +456,7 @@ const AdminEmployees = () => {
         ?.filter((m) => m.user_id && m.status === "accepted")
         .map((m) => m.user_id) as string[];
 
-      let profilesMap = new Map<string, { full_name: string; avatar_url: string | null; phone_number: string | null }>();
+      const profilesMap = new Map<string, { full_name: string; avatar_url: string | null; phone_number: string | null }>();
 
       if (acceptedUserIds?.length > 0) {
         const { data: profiles } = await supabase
@@ -448,31 +469,56 @@ const AdminEmployees = () => {
         });
       }
 
-      // Fetch today's attendance to determine entry status
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      // Fetch today's attendance in org timezone to determine entry status
+      const { startUtcIso, endUtcIso } = getOrgDayBoundsUtc();
+      const entryStatusMap = new Map<string, "a_tiempo" | "tarde" | "ausente">();
 
-      let entryStatusMap = new Map<string, "a_tiempo" | "tarde" | "ausente">();
+      const fallbackSchedule: ShiftSchedule = {
+        entryHour: 9,
+        entryMinute: 0,
+        exitHour: 18,
+        exitMinute: 0,
+        entryToleranceMinutes: 15,
+        exitToleranceMinutes: 60,
+      };
 
-      // Fetch shifts for all orgs
-      const { data: shiftsData } = await supabase
-        .from("work_shifts")
-        .select("organization_id, start_time, entry_grace_minutes")
-        .in("organization_id", orgs.map((o) => o.id))
-        .eq("is_default", true);
+      // Fetch all shifts and assignments for all orgs
+      const orgIds = orgs.map((o) => o.id);
+      const [{ data: shiftsData }, { data: assignmentsData }] = await Promise.all([
+        supabase
+          .from("work_shifts")
+          .select("id, organization_id, start_time, end_time, entry_grace_minutes, exit_grace_minutes, is_default")
+          .in("organization_id", orgIds),
+        supabase
+          .from("employee_assignments")
+          .select("user_id, organization_id, shift_id")
+          .in("organization_id", orgIds)
+          .not("shift_id", "is", null),
+      ]);
 
-      const shiftMap = new Map<string, { start_time: string; grace: number }>();
-      shiftsData?.forEach((s) => shiftMap.set(s.organization_id, { start_time: s.start_time, grace: s.entry_grace_minutes }));
+      const defaultShiftByOrg = new Map<string, ShiftSchedule>();
+      const shiftById = new Map<string, ShiftSchedule>();
+      shiftsData?.forEach((s) => {
+        const parsed = parseWorkShiftToSchedule(s);
+        shiftById.set(s.id, parsed);
+        if (s.is_default) defaultShiftByOrg.set(s.organization_id, parsed);
+      });
+
+      const assignedShiftByUser = new Map<string, ShiftSchedule>();
+      assignmentsData?.forEach((a) => {
+        if (a.shift_id) {
+          const schedule = shiftById.get(a.shift_id);
+          if (schedule) assignedShiftByUser.set(a.user_id, schedule);
+        }
+      });
 
       if (acceptedUserIds?.length > 0) {
         const { data: attendanceRecords } = await supabase
           .from("attendance_records")
           .select("user_id, record_type, recorded_at")
           .in("user_id", acceptedUserIds)
-          .gte("recorded_at", today.toISOString())
-          .lt("recorded_at", tomorrow.toISOString())
+          .gte("recorded_at", startUtcIso)
+          .lte("recorded_at", endUtcIso)
           .order("recorded_at", { ascending: true });
 
         const userFirstEntry = new Map<string, string>();
@@ -494,14 +540,9 @@ const AdminEmployees = () => {
             entryStatusMap.set(userId, "ausente");
           } else {
             const orgIdForUser = userOrgMap.get(userId);
-            const shift = orgIdForUser ? shiftMap.get(orgIdForUser) : null;
-            const startTime = shift?.start_time || "09:00";
-            const grace = shift?.grace || 15;
-            const entryDate = new Date(firstEntry);
-            const [startH, startM] = startTime.split(":").map(Number);
-            const limitDate = new Date(entryDate);
-            limitDate.setHours(startH, startM + grace, 0, 0);
-            entryStatusMap.set(userId, entryDate <= limitDate ? "a_tiempo" : "tarde");
+            const orgDefault = (orgIdForUser && defaultShiftByOrg.get(orgIdForUser)) || fallbackSchedule;
+            const schedule = resolveEmployeeSchedule(userId, assignedShiftByUser, orgDefault);
+            entryStatusMap.set(userId, isEntryOnTime(firstEntry, schedule) ? "a_tiempo" : "tarde");
           }
         });
       }

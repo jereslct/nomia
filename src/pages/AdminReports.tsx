@@ -72,6 +72,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { useScheduleConfig } from "@/hooks/useScheduleConfig";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  isEntryOnTime,
+  pairAttendanceSessions,
+  parseWorkShiftToSchedule,
+  resolveEmployeeSchedule,
+  toOrgDateKey,
+  type ShiftSchedule,
+} from "@/lib/attendanceTime";
+import {
   exportToCSV,
   exportToExcel,
   exportMultiSheetExcel,
@@ -229,6 +237,7 @@ const AdminReports = () => {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [profiles, setProfiles] = useState<Map<string, ProfileInfo>>(new Map());
   const [locations, setLocations] = useState<Map<string, LocationInfo>>(new Map());
+  const [assignedShiftByUser, setAssignedShiftByUser] = useState<Map<string, ShiftSchedule>>(new Map());
   const [organizations, setOrganizations] = useState<OrgInfo[]>([]);
   const [loadingOrgs, setLoadingOrgs] = useState(true);
   const [loadingData, setLoadingData] = useState(true);
@@ -344,6 +353,29 @@ const fetchRecords = async (orgIds: string[]) => {
       const recs = data || [];
       setRecords(recs);
 
+      const [{ data: orgShifts }, { data: assignments }] = await Promise.all([
+        supabase
+          .from("work_shifts")
+          .select("id, start_time, end_time, entry_grace_minutes, exit_grace_minutes")
+          .in("organization_id", orgIds),
+        supabase
+          .from("employee_assignments")
+          .select("user_id, shift_id")
+          .in("organization_id", orgIds)
+          .not("shift_id", "is", null),
+      ]);
+
+      const shiftById = new Map<string, ShiftSchedule>();
+      orgShifts?.forEach((s) => shiftById.set(s.id, parseWorkShiftToSchedule(s)));
+      const nextAssigned = new Map<string, ShiftSchedule>();
+      assignments?.forEach((a) => {
+        if (a.shift_id) {
+          const schedule = shiftById.get(a.shift_id);
+          if (schedule) nextAssigned.set(a.user_id, schedule);
+        }
+      });
+      setAssignedShiftByUser(nextAssigned);
+
       const userIds = [...new Set(recs.map((r) => r.user_id))];
       if (userIds.length > 0) {
         const { data: profs } = await supabase
@@ -374,13 +406,13 @@ const fetchRecords = async (orgIds: string[]) => {
     return records.filter((r) => r.user_id === employeeFilter);
   }, [records, employeeFilter]);
 
-  const toLocalDateStr = (isoStr: string): string => format(new Date(isoStr), "yyyy-MM-dd");
+  const toLocalDateStr = (isoStr: string): string => toOrgDateKey(isoStr);
 
-  const isOnTime = (recordedAt: string): boolean => {
-    const d = new Date(recordedAt);
-    const scheduleTime = scheduleConfig.entryHour * 60 + scheduleConfig.entryMinute + scheduleConfig.entryToleranceMinutes;
-    const recordTime = d.getHours() * 60 + d.getMinutes();
-    return recordTime <= scheduleTime;
+  const isOnTime = (recordedAt: string, userId?: string): boolean => {
+    const schedule = userId
+      ? resolveEmployeeSchedule(userId, assignedShiftByUser, scheduleConfig)
+      : scheduleConfig;
+    return isEntryOnTime(recordedAt, schedule);
   };
 
   const employeeReports = useMemo((): EmployeeReport[] => {
@@ -392,13 +424,12 @@ const fetchRecords = async (orgIds: string[]) => {
 
     const reports: EmployeeReport[] = [];
     byUser.forEach((userRecs, userId) => {
-      const byDate = new Map<string, { entradas: Date[]; salidas: Date[] }>();
+      const entriesByDate = new Map<string, Date[]>();
       for (const r of userRecs) {
+        if (r.record_type !== "entrada") continue;
         const dateKey = toLocalDateStr(r.recorded_at);
-        if (!byDate.has(dateKey)) byDate.set(dateKey, { entradas: [], salidas: [] });
-        const group = byDate.get(dateKey)!;
-        if (r.record_type === "entrada") group.entradas.push(new Date(r.recorded_at));
-        else if (r.record_type === "salida") group.salidas.push(new Date(r.recorded_at));
+        if (!entriesByDate.has(dateKey)) entriesByDate.set(dateKey, []);
+        entriesByDate.get(dateKey)!.push(new Date(r.recorded_at));
       }
 
       let totalDays = 0;
@@ -406,26 +437,25 @@ const fetchRecords = async (orgIds: string[]) => {
       let lateDays = 0;
       let totalMinutesAll = 0;
 
-      byDate.forEach((group, dateKey) => {
-        if (group.entradas.length === 0) return;
+      entriesByDate.forEach((entries, dateKey) => {
+        if (entries.length === 0) return;
         totalDays++;
 
         const firstEntry = userRecs
           .filter((r) => r.record_type === "entrada" && toLocalDateStr(r.recorded_at) === dateKey)
           .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime())[0];
 
-        if (firstEntry && isOnTime(firstEntry.recorded_at)) {
+        if (firstEntry && isOnTime(firstEntry.recorded_at, userId)) {
           onTimeDays++;
         } else {
           lateDays++;
         }
-
-        const pairs = Math.min(group.entradas.length, group.salidas.length);
-        for (let i = 0; i < pairs; i++) {
-          const diff = group.salidas[i].getTime() - group.entradas[i].getTime();
-          if (diff > 0) totalMinutesAll += diff / (1000 * 60);
-        }
       });
+
+      const { pairs } = pairAttendanceSessions(userRecs);
+      for (const pair of pairs) {
+        totalMinutesAll += pair.durationMinutes;
+      }
 
       const punctualityPct = totalDays > 0 ? Math.round((onTimeDays / totalDays) * 100) : 0;
 
@@ -442,7 +472,7 @@ const fetchRecords = async (orgIds: string[]) => {
     });
 
     return reports.sort((a, b) => b.lateDays - a.lateDays);
-  }, [filteredRecords, profiles, scheduleConfig]);
+  }, [filteredRecords, profiles, scheduleConfig, assignedShiftByUser]);
 
   const globalStats = useMemo(() => {
     const totalEmployees = employeeReports.length;
@@ -471,7 +501,7 @@ const fetchRecords = async (orgIds: string[]) => {
       const dayEntries = filteredRecords.filter(
         (r) => r.record_type === "entrada" && toLocalDateStr(r.recorded_at) === dayStr
       );
-      const onTimeCount = dayEntries.filter((r) => isOnTime(r.recorded_at)).length;
+      const onTimeCount = dayEntries.filter((r) => isOnTime(r.recorded_at, r.user_id)).length;
       const lateCount = dayEntries.length - onTimeCount;
 
       return {
@@ -482,7 +512,7 @@ const fetchRecords = async (orgIds: string[]) => {
         tarde: lateCount,
       };
     });
-  }, [filteredRecords, period, customStart, customEnd, scheduleConfig]);
+  }, [filteredRecords, period, customStart, customEnd, scheduleConfig, assignedShiftByUser]);
 
   const pieData = useMemo(() => {
     return [
@@ -559,7 +589,7 @@ const fetchRecords = async (orgIds: string[]) => {
     { header: "Ubicación", accessor: (r: AttendanceRecord) => locations.get(r.location_id)?.name || "—" },
     { header: "Puntualidad", accessor: (r: AttendanceRecord) => {
       if (r.record_type !== "entrada") return "—";
-      return isOnTime(r.recorded_at) ? "A tiempo" : "Tarde";
+      return isOnTime(r.recorded_at, r.user_id) ? "A tiempo" : "Tarde";
     }},
   ];
 

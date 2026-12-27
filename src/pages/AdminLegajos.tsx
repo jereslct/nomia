@@ -182,8 +182,9 @@ export default function AdminLegajos() {
       toast({ title: "Documento cargado", description: "El documento fue subido correctamente." });
       setUploadOpen(false);
       resetUploadForm();
-    } catch (err: any) {
-      toast({ title: "Error al subir documento", description: err?.message || "Intente nuevamente.", variant: "destructive" });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Intente nuevamente.";
+      toast({ title: "Error al subir documento", description: message, variant: "destructive" });
     } finally {
       setUploading(false);
     }

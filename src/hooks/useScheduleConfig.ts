@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { resolveOrganizationId } from "@/lib/organizationAccess";
 
 export type ScheduleConfig = {
   id?: string;
@@ -54,27 +55,8 @@ export function useScheduleConfig() {
   // Fetch organization ID for the current user
   const fetchOrganizationId = useCallback(async () => {
     if (!user) return null;
-
-    // If admin, get their owned organization
-    if (isAdmin) {
-      const { data } = await supabase
-        .from("organizations")
-        .select("id")
-        .eq("owner_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(1);
-      return data?.[0]?.id || null;
-    }
-
-    // If employee, get their organization through membership
-    const { data } = await supabase
-      .from("organization_members")
-      .select("organization_id")
-      .eq("user_id", user.id)
-      .eq("status", "accepted")
-      .maybeSingle();
-    return data?.organization_id || null;
-  }, [user, isAdmin, authLoading]);
+    return resolveOrganizationId(user.id, isAdmin);
+  }, [user, isAdmin]);
 
   // Load schedule config from database
   const loadConfig = useCallback(async () => {
@@ -98,13 +80,42 @@ export function useScheduleConfig() {
         return;
       }
 
-      // Fetch the default work shift for the organization
-      const { data: shift, error: shiftError } = await supabase
-        .from("work_shifts")
-        .select("*")
-        .eq("organization_id", orgId)
-        .eq("is_default", true)
-        .maybeSingle();
+      // Resolve employee's assigned shift first; fallback to org default shift
+      let shift: WorkShift | null = null;
+      let shiftError: unknown = null;
+
+      if (!isAdmin) {
+        const { data: assignment } = await supabase
+          .from("employee_assignments")
+          .select("shift_id")
+          .eq("organization_id", orgId)
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (assignment?.shift_id) {
+          const { data: assignedShift, error: assignedShiftError } = await supabase
+            .from("work_shifts")
+            .select("*")
+            .eq("id", assignment.shift_id)
+            .maybeSingle();
+          if (assignedShiftError) {
+            shiftError = assignedShiftError;
+          } else if (assignedShift) {
+            shift = assignedShift as WorkShift;
+          }
+        }
+      }
+
+      if (!shift && !shiftError) {
+        const { data: defaultShift, error: defaultShiftError } = await supabase
+          .from("work_shifts")
+          .select("*")
+          .eq("organization_id", orgId)
+          .eq("is_default", true)
+          .maybeSingle();
+        shiftError = defaultShiftError;
+        shift = (defaultShift as WorkShift | null) ?? null;
+      }
 
       if (shiftError) {
         console.error("Error fetching work shift:", shiftError);
@@ -135,7 +146,7 @@ export function useScheduleConfig() {
     } finally {
       setLoading(false);
     }
-  }, [user, authLoading, fetchOrganizationId]);
+  }, [user, isAdmin, authLoading, fetchOrganizationId]);
 
   // Save schedule config to database (admin only)
   const saveConfig = useCallback(async (newConfig: ScheduleConfig): Promise<boolean> => {

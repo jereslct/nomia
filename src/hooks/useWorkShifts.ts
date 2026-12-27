@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { resolveOrganizationId } from "@/lib/organizationAccess";
 
 export type WorkShift = {
   id: string;
@@ -46,14 +47,8 @@ export function useWorkShifts() {
 
   const fetchOrganizationId = useCallback(async () => {
     if (!user) return null;
-    const { data } = await supabase
-      .from("organizations")
-      .select("id")
-      .eq("owner_id", user.id)
-      .order("created_at", { ascending: true })
-      .limit(1);
-    return data?.[0]?.id || null;
-  }, [user]);
+    return resolveOrganizationId(user.id, isAdmin);
+  }, [user, isAdmin]);
 
   const loadShifts = useCallback(async () => {
     if (authLoading || !user) {

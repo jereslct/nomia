@@ -2,13 +2,13 @@
 
 ## Resultado de la fase 1
 
-Inspección del 27 de diciembre de 2026, sin modificar código, configuración ni datos. Se revisaron inventario, rutas, autenticación, cuatro funciones públicas, operaciones sensibles, exportaciones, políticas reales, restricciones, permisos efectivos y encabezados publicados. No fue una revisión línea por línea de todos los archivos.
+Inspección inicial del 27 de diciembre de 2026: código sensible, políticas reales, permisos y encabezados. Sin modificar la aplicación ni revisar cada archivo línea por línea.
 
 El chequeo básico automático no reportó problemas; la inspección sí encontró riesgos importantes. El análisis profundo está en curso: incorporar sus resultados al recibir la notificación, sin consultar repetidamente su estado. No se confirmó una vulnerabilidad CRITICAL por explotación. Priorizar los HIGH.
 
 ## Arquitectura
 
-React 18, TypeScript, Vite 5, React Router 6, Tailwind y componentes Radix. El navegador realiza consultas y escrituras con RLS. Lovable Cloud proporciona autenticación, PostgreSQL, archivos y funciones: `create-employee`, `send-invitation-email` (Resend), `generate-secure-qr` y `validate-qr-scan`. El dominio publicado usa HTTPS y Cloudflare.
+React 18, TypeScript, Vite 5 y React Router 6. Lovable Cloud: autenticación, PostgreSQL, archivos y cuatro funciones para altas, invitaciones con Resend y QR. Cliente con acceso sujeto a RLS. Publicación HTTPS con Cloudflare.
 
 Datos sensibles: identidad, roles, fichajes, certificados, legajos, recibos y vacaciones. Facturación, Comercial y Evaluaciones no tienen rutas; las tablas de Evaluaciones permanecen y requieren revisión.
 
@@ -50,8 +50,8 @@ Actualizar a versiones compatibles y verificar alcance real. Comprobar procedenc
 - El seed contiene una contraseña demo compartida. No se comprobó su vigencia; no divulgarla ni desactivar cuentas sin autorización.
 - Sesión publicada en almacenamiento del navegador gestionado por el cliente generado: riesgo ante XSS, no filtración demostrada. No editar archivos generados ni prometer cookies HttpOnly desde una SPA.
 - Pendientes: ajustes reales de MFA, protección de contraseñas filtradas, límites de autenticación, esquemas expuestos, retención y cifrado en reposo.
-- No se halló suite ni comando de tests. El último registro dice build OK; no prueba seguridad. No se ejecutaron lint, tests, ataques ni escrituras en esta fase.
-- No se demostraron SQL injection, SSRF, command injection ni XSS ejecutable. No asignar CVSS 4.0 numérico sin validar condiciones y efectos.
+- No se halló suite de tests. Registro build OK; no prueba seguridad. Sin lint, tests ni ataques en esta fase.
+- No se demostraron inyecciones ni XSS. CVSS 4.0 pendiente de validar explotación.
 
 ## Ejecución tras aprobación
 
@@ -71,7 +71,7 @@ Migraciones aditivas y cambios pequeños. Antes de nuevas restricciones, detecta
 
 ### 3. Validación
 
-Agregar pruebas de reglas y ejecutar suite con concurrencia limitada, lint, tipos y compilación. Probar flujos legítimos en navegador: acceso, alta, QR, fichaje manual, documentos, recibos, ausencias y vacaciones. Verificar denegación por rol/organización, campos protegidos, entradas malformadas, archivos privados, QR inválidos/expirados/repetidos y concurrencia. Cada corrección debe tener una prueba que la ejerza; no basta leer el cambio. No enviar correos de prueba a terceros.
+Agregar pruebas de reglas y ejecutar suite con concurrencia limitada, lint, tipos y compilación. Probar flujos legítimos en navegador: acceso, alta, QR, fichaje manual, documentos, recibos, ausencias y vacaciones. Verificar denegación por rol/organización, campos protegidos, entradas malformadas, archivos privados, QR inválidos/expirados/repetidos y concurrencia. Exigir pruebas por corrección, sin enviar correos a terceros.
 
 ### 4. Informe final
 

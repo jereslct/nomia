@@ -53,9 +53,9 @@ interface OrgMember {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pendiente", className: "bg-yellow-100 text-yellow-800 border-yellow-300" },
-  approved: { label: "Aprobada", className: "bg-green-100 text-green-800 border-green-300" },
-  rejected: { label: "Rechazada", className: "bg-red-100 text-red-800 border-red-300" },
+  pending: { label: "Pendiente", className: "bg-warning/10 text-warning border-warning/30" },
+  approved: { label: "Aprobada", className: "bg-success/10 text-success border-success/30" },
+  rejected: { label: "Rechazada", className: "bg-destructive/10 text-destructive border-destructive/30" },
   cancelled: { label: "Cancelada", className: "bg-gray-100 text-gray-600 border-gray-300" },
 };
 
@@ -245,8 +245,8 @@ const AdminVacations = () => {
           <Card className="glass-card">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-yellow-500/10 flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-yellow-600" />
+                <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
+                  <Clock className="w-5 h-5 text-warning" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{pendingRequests.length}</p>
@@ -258,8 +258,8 @@ const AdminVacations = () => {
           <Card className="glass-card">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-                  <Check className="w-5 h-5 text-green-600" />
+                <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                  <Check className="w-5 h-5 text-success" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{approvedThisMonth}</p>
@@ -284,10 +284,10 @@ const AdminVacations = () => {
         </div>
 
         {pendingRequests.length > 0 && (
-          <Card className="glass-card border-yellow-200">
+          <Card className="glass-card border-warning/30">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Clock className="w-5 h-5 text-yellow-600" />
+                <Clock className="w-5 h-5 text-warning" />
                 Solicitudes pendientes ({pendingRequests.length})
               </CardTitle>
             </CardHeader>
@@ -310,7 +310,7 @@ const AdminVacations = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-green-700 border-green-300 hover:bg-green-50"
+                      className="text-success border-success/30 hover:bg-success/10"
                       onClick={() => openReviewDialog(req, "approved")}
                     >
                       <Check className="w-4 h-4 mr-1" />
@@ -319,7 +319,7 @@ const AdminVacations = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-red-700 border-red-300 hover:bg-red-50"
+                      className="text-destructive border-destructive/30 hover:bg-destructive/10"
                       onClick={() => openReviewDialog(req, "rejected")}
                     >
                       <X className="w-4 h-4 mr-1" />

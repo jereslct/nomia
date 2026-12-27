@@ -250,14 +250,15 @@ const Dashboard = () => {
   };
 
   const formatTime = (dateStr: string) => {
-    return new Date(dateStr).toLocaleTimeString("es-ES", {
+    return new Date(dateStr).toLocaleTimeString("es-AR", {
+      hourCycle: "h23",
       hour: "2-digit",
       minute: "2-digit",
     });
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("es-ES", {
+    return new Date(dateStr).toLocaleDateString("es-AR", {
       day: "2-digit",
       month: "2-digit",
     });
@@ -304,7 +305,7 @@ const Dashboard = () => {
                   <Button variant="ghost" size="icon" className="relative" aria-label="Notificaciones">
                     <Bell className="w-5 h-5" />
                     {pendingCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                      <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-bold text-destructive-foreground">
                         {pendingCount > 99 ? "99+" : pendingCount}
                       </span>
                     )}
@@ -343,10 +344,10 @@ const Dashboard = () => {
                               {inv.invited_email}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {inv.organization_name} · {new Date(inv.created_at).toLocaleDateString("es-ES", { day: "2-digit", month: "short" })}
+                              {inv.organization_name} · {new Date(inv.created_at).toLocaleDateString("es-AR", { day: "2-digit", month: "short" })}
                             </p>
                           </div>
-                          <Badge variant="outline" className="text-warning border-warning/30 shrink-0 text-[10px]">
+                          <Badge variant="outline" className="text-warning border-warning/30 shrink-0 text-xs">
                             Pendiente
                           </Badge>
                         </div>
@@ -429,7 +430,7 @@ const Dashboard = () => {
             <div className="flex-1">
               <p className="text-sm font-medium text-warning">Aún no marcaste tu entrada</p>
               <p className="text-xs text-muted-foreground">
-                Tu horario de entrada era a las {String(scheduleConfig.entryHour).padStart(2, "0")}:{String(scheduleConfig.entryMinute).padStart(2, "0")}. Escanea el código QR lo antes posible.
+                Tu horario de entrada era a las {String(scheduleConfig.entryHour).padStart(2, "0")}:{String(scheduleConfig.entryMinute).padStart(2, "0")}. Escaneá el código QR lo antes posible.
               </p>
             </div>
             <Link to={ROUTES.ESCANEAR}>
@@ -593,8 +594,8 @@ const Dashboard = () => {
               <Link to={ROUTES.PERFIL_DOCUMENTOS}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
                   <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-500/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <FolderOpen className="w-7 h-7 text-blue-500" />
+                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <FolderOpen className="w-7 h-7 text-primary" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold">Mi Legajo</h3>
@@ -607,8 +608,8 @@ const Dashboard = () => {
               <Link to={ROUTES.RECIBOS}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
                   <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Receipt className="w-7 h-7 text-emerald-500" />
+                    <div className="w-14 h-14 rounded-2xl bg-success/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Receipt className="w-7 h-7 text-success" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold">Mis Recibos</h3>
@@ -621,8 +622,8 @@ const Dashboard = () => {
               <Link to={ROUTES.VACACIONES}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
                   <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Palmtree className="w-7 h-7 text-cyan-500" />
+                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Palmtree className="w-7 h-7 text-primary" />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold">Vacaciones</h3>
@@ -826,7 +827,7 @@ const Dashboard = () => {
                   <div className="text-center py-8 text-muted-foreground">
                     <QrCode className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p className="text-sm">No hay QR activo</p>
-                    <p className="text-xs">Genera uno desde Gestionar QR</p>
+                    <p className="text-xs">Generá uno desde Gestionar QR</p>
                   </div>
                 )}
                 <Link to={ROUTES.ADMIN_QR} className="w-full mt-4">
@@ -984,7 +985,7 @@ const Dashboard = () => {
                           : `Puntualidad este mes: ${pctOnTime}%`}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {streak > 0 ? `Racha actual: ${streak} día${streak > 1 ? "s" : ""} consecutivo${streak > 1 ? "s" : ""} a tiempo` : "Empieza una racha llegando a tiempo mañana"}
+                      {streak > 0 ? `Racha actual: ${streak} día${streak > 1 ? "s" : ""} consecutivo${streak > 1 ? "s" : ""} a tiempo` : "Empezá una racha llegando a tiempo mañana"}
                     </p>
                   </div>
                 </div>
@@ -1013,7 +1014,7 @@ const Dashboard = () => {
               <div className="text-center py-8 text-muted-foreground">
                 <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
                 <p>No hay registros de asistencia aún</p>
-                <p className="text-sm mt-1">Escanea un código QR para comenzar</p>
+                <p className="text-sm mt-1">Escaneá un código QR para comenzar</p>
               </div>
             ) : (
               <div className="space-y-3">

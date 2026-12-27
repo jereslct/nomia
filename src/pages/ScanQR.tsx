@@ -38,7 +38,7 @@ const ScanQR = () => {
           <Link to={ROUTES.PANEL}><Button variant="ghost" size="icon" aria-label="Volver"><ArrowLeft className="w-5 h-5" /></Button></Link>
           <div>
             <h1 className="font-bold text-lg">Escanear QR</h1>
-            <p className="text-xs text-muted-foreground">Validación segura en backend</p>
+            <p className="text-xs text-muted-foreground">Marcá tu entrada o salida</p>
           </div>
         </div>
       </header>
@@ -48,10 +48,10 @@ const ScanQR = () => {
           <CardHeader className="text-center">
             <div className="flex items-center justify-center gap-2 text-success mb-2">
               <Shield className="w-4 h-4" />
-              <span className="text-xs font-medium">Validación Criptográfica</span>
+              <span className="text-xs font-medium">Fichaje protegido</span>
             </div>
-            <CardTitle>Escanea el código QR</CardTitle>
-            <CardDescription>Apunta la cámara hacia el código QR del administrador</CardDescription>
+            <CardTitle>Escaneá el código QR</CardTitle>
+            <CardDescription>Apuntá la cámara hacia el código QR del administrador</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Optional quick action selector for split shifts / pauses */}
@@ -83,7 +83,7 @@ const ScanQR = () => {
                   <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center">
                     <Camera className="w-10 h-10 text-primary-foreground" />
                   </div>
-                  <p className="text-sm text-muted-foreground text-center px-4">Presiona el botón para activar la cámara</p>
+                  <p className="text-sm text-muted-foreground text-center px-4">Tocá el botón para activar la cámara</p>
                 </div>
               )}
               {scanner.status === "scanning" && (
@@ -145,7 +145,7 @@ const ScanQR = () => {
                     <p className="text-xs text-muted-foreground mb-2 px-2 line-clamp-2">{scanner.errorMessage || "Código inválido"}</p>
                     {scanner.errorCode && (
                       <div className="bg-destructive/20 rounded-lg p-2 mx-2">
-                        <p className="text-[10px] text-destructive font-mono break-all mb-2">{scanner.errorCode}</p>
+                        <p className="text-xs text-destructive font-mono break-all mb-2">{scanner.errorCode}</p>
                         <Button variant="outline" size="sm" className="h-7 text-xs" onClick={scanner.copyErrorToClipboard} aria-label="Copiar código de error">
                           {scanner.copied ? <><Check className="w-3 h-3 mr-1" />Copiado</> : <><Copy className="w-3 h-3 mr-1" />Copiar</>}
                         </Button>

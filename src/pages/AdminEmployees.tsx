@@ -617,7 +617,7 @@ const AdminEmployees = () => {
     try {
       emailSchema.parse(inviteEmail);
     } catch {
-      setEmailError("Ingresa un correo electrónico válido");
+      setEmailError("Ingresá un correo electrónico válido");
       return;
     }
 
@@ -706,7 +706,7 @@ const AdminEmployees = () => {
       console.error("Error inviting:", error);
       toast({
         title: "Error",
-        description: "No se pudo enviar la invitación. Intenta de nuevo.",
+        description: "No se pudo enviar la invitación. Intentá de nuevo.",
         variant: "destructive",
       });
     } finally {
@@ -885,7 +885,7 @@ const AdminEmployees = () => {
       (m) => selectedMemberIds.has(m.id) && m.status === "pending"
     );
     if (pendingSelected.length === 0) {
-      toast({ title: "Sin pendientes", description: "Selecciona miembros con estado pendiente para reenviar.", variant: "destructive" });
+      toast({ title: "Sin pendientes", description: "Seleccioná miembros con estado pendiente para reenviar.", variant: "destructive" });
       return;
     }
     setIsBulkReinviting(true);
@@ -970,7 +970,7 @@ const AdminEmployees = () => {
                 <Building2 className="w-5 h-5" />
                 Organizaciones
               </CardTitle>
-              <CardDescription>Selecciona una organización para ver sus empleados</CardDescription>
+              <CardDescription>Seleccioná una organización para ver sus empleados</CardDescription>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
             <Dialog open={createDialogOpen} onOpenChange={(open) => { setCreateDialogOpen(open); if (!open) { setCreatePassword(""); setCreatedSummary(null); } }}>
@@ -1111,7 +1111,7 @@ const AdminEmployees = () => {
                 <DialogHeader>
                   <DialogTitle>Crear Organización</DialogTitle>
                   <DialogDescription>
-                    Crea una nueva organización para gestionar un grupo de empleados.
+                    Creá una nueva organización para gestionar un grupo de empleados.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -1159,8 +1159,8 @@ const AdminEmployees = () => {
             ) : organizations.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <Building2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>No tienes organizaciones</p>
-                <p className="text-sm">Crea tu primera organización para comenzar</p>
+                <p>No tenés organizaciones</p>
+                <p className="text-sm">Creá tu primera organización para comenzar</p>
                 <Button 
                   variant="outline" 
                   className="mt-4"
@@ -1336,7 +1336,7 @@ const AdminEmployees = () => {
                 <div className="text-center py-12 text-muted-foreground">
                   <Search className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No se encontraron resultados</p>
-                  <p className="text-sm">Intenta con otros términos de búsqueda</p>
+                  <p className="text-sm">Probá con otros términos de búsqueda</p>
                 </div>
               ) : (
                 <>
@@ -1521,7 +1521,7 @@ const AdminEmployees = () => {
                     <DialogHeader>
                       <DialogTitle>Invitar Empleado</DialogTitle>
                       <DialogDescription>
-                        Ingresa el correo electrónico del empleado que deseas agregar a "{selectedOrg.name}".
+                        Ingresá el correo electrónico del empleado que querés agregar a "{selectedOrg.name}".
                       </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
@@ -1589,7 +1589,7 @@ const AdminEmployees = () => {
                   <div className="text-center py-12 text-muted-foreground">
                     <Search className="w-12 h-12 mx-auto mb-4 opacity-50" />
                     <p>No se encontraron resultados</p>
-                    <p className="text-sm">Intenta con otros términos de búsqueda</p>
+                    <p className="text-sm">Probá con otros términos de búsqueda</p>
                   </div>
                 ) : (
                   <>

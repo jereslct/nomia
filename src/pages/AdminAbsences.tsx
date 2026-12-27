@@ -60,13 +60,13 @@ import { escapeCsvField } from "@/lib/csvSafety";
 const TYPE_CONFIG: Record<AbsenceType, { label: string; color: string; icon: React.ElementType }> = {
   unjustified: { label: "Sin justificar", color: "bg-destructive/10 text-destructive border-destructive/30", icon: AlertTriangle },
   justified: { label: "Justificada", color: "bg-success/10 text-success border-success/30", icon: CheckCircle },
-  medical_certificate: { label: "Certificado médico", color: "bg-blue-500/10 text-blue-600 border-blue-500/30", icon: Stethoscope },
+  medical_certificate: { label: "Certificado médico", color: "bg-primary/10 text-primary border-primary/30", icon: Stethoscope },
   birth_leave: { label: "Licencia nacimiento", color: "bg-purple-500/10 text-purple-600 border-purple-500/30", icon: Baby },
   other_leave: { label: "Otra licencia", color: "bg-muted text-muted-foreground border-border", icon: MoreHorizontal },
 };
 
 const STATUS_CONFIG: Record<AbsenceStatus, { label: string; color: string }> = {
-  pending: { label: "Pendiente", color: "bg-yellow-500/10 text-yellow-600 border-yellow-500/30" },
+  pending: { label: "Pendiente", color: "bg-warning/10 text-warning border-warning/30" },
   approved: { label: "Aprobada", color: "bg-success/10 text-success border-success/30" },
   rejected: { label: "Rechazada", color: "bg-destructive/10 text-destructive border-destructive/30" },
 };
@@ -386,8 +386,8 @@ const AdminAbsences = () => {
           </Card>
           <Card className="glass-card">
             <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                <Stethoscope className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Stethoscope className="w-5 h-5 text-primary" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.medical}</p>
@@ -397,8 +397,8 @@ const AdminAbsences = () => {
           </Card>
           <Card className="glass-card">
             <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow-500/10 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-yellow-600" />
+              <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
+                <Clock className="w-5 h-5 text-warning" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.pending}</p>
@@ -512,7 +512,7 @@ const AdminAbsences = () => {
                                     absence.certificate_url &&
                                     openStorageFile("absence-certificates", absence.certificate_url)
                                   }
-                                  className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                                  className="flex items-center gap-1 text-xs text-primary hover:underline"
                                 >
                                   <Paperclip className="w-3 h-3" />
                                   {absence.certificate_file_name}
@@ -611,7 +611,7 @@ const AdminAbsences = () => {
                               absence.certificate_url &&
                               openStorageFile("absence-certificates", absence.certificate_url)
                             }
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                            className="flex items-center gap-1 text-xs text-primary hover:underline"
                           >
                             <Paperclip className="w-3.5 h-3.5" />
                             {absence.certificate_file_name}

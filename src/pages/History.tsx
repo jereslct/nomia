@@ -105,7 +105,7 @@ const History = () => {
   };
 
   const formatTime = (dateStr: string) => {
-    return new Date(dateStr).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    return new Date(dateStr).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   };
 
   const calculateHours = (records: AttendanceRecord[]) => {
@@ -236,25 +236,25 @@ const History = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <Card className="glass-card">
               <CardContent className="p-3 text-center">
-                <p className="text-[11px] text-muted-foreground">Normales</p>
+                <p className="text-xs text-muted-foreground">Normales</p>
                 <p className="font-mono font-bold text-sm">{formatMinutesToHours(laborSummary.regularMinutes)}</p>
               </CardContent>
             </Card>
             <Card className="glass-card">
               <CardContent className="p-3 text-center">
-                <p className="text-[11px] text-muted-foreground">Extras 50%</p>
+                <p className="text-xs text-muted-foreground">Extras 50%</p>
                 <p className="font-mono font-bold text-sm text-warning">{formatMinutesToHours(laborSummary.overtime50Minutes)}</p>
               </CardContent>
             </Card>
             <Card className="glass-card">
               <CardContent className="p-3 text-center">
-                <p className="text-[11px] text-muted-foreground">Extras 100%</p>
+                <p className="text-xs text-muted-foreground">Extras 100%</p>
                 <p className="font-mono font-bold text-sm text-primary">{formatMinutesToHours(laborSummary.overtime100Minutes)}</p>
               </CardContent>
             </Card>
             <Card className="glass-card">
               <CardContent className="p-3 text-center">
-                <p className="text-[11px] text-muted-foreground">Nocturnas</p>
+                <p className="text-xs text-muted-foreground">Nocturnas</p>
                 <p className="font-mono font-bold text-sm">{formatMinutesToHours(laborSummary.nightMinutes)}</p>
               </CardContent>
             </Card>
@@ -271,7 +271,7 @@ const History = () => {
             <CardContent className="py-12 text-center">
               <Clock className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
               <p className="text-muted-foreground">No hay registros en este mes</p>
-              <p className="text-sm text-muted-foreground mt-1">Escanea un código QR para comenzar</p>
+              <p className="text-sm text-muted-foreground mt-1">Escaneá un código QR para comenzar</p>
             </CardContent>
           </Card>
         ) : (

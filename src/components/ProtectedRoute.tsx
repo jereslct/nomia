@@ -38,7 +38,7 @@ export const ProtectedRoute = ({
           <h1 className="text-6xl font-bold text-destructive">403</h1>
           <h2 className="text-2xl font-semibold text-foreground">Acceso Denegado</h2>
           <p className="text-muted-foreground">
-            No tienes permisos para acceder a esta página.
+            No tenés permisos para acceder a esta página.
           </p>
           <Navigate to={ROUTES.PANEL} replace />
         </div>

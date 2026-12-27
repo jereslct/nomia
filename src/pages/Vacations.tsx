@@ -38,9 +38,9 @@ function countWorkingDays(start: string, end: string): number {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pendiente", className: "bg-yellow-100 text-yellow-800 border-yellow-300" },
-  approved: { label: "Aprobada", className: "bg-green-100 text-green-800 border-green-300" },
-  rejected: { label: "Rechazada", className: "bg-red-100 text-red-800 border-red-300" },
+  pending: { label: "Pendiente", className: "bg-warning/10 text-warning border-warning/30" },
+  approved: { label: "Aprobada", className: "bg-success/10 text-success border-success/30" },
+  rejected: { label: "Rechazada", className: "bg-destructive/10 text-destructive border-destructive/30" },
   cancelled: { label: "Cancelada", className: "bg-gray-100 text-gray-600 border-gray-300" },
 };
 
@@ -144,11 +144,11 @@ const Vacations = () => {
                     <p className="text-xs text-muted-foreground">Total</p>
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-orange-500">{balance.used_days}</p>
+                    <p className="text-2xl font-bold text-warning">{balance.used_days}</p>
                     <p className="text-xs text-muted-foreground">Usados</p>
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-green-600">{remaining}</p>
+                    <p className="text-2xl font-bold text-success">{remaining}</p>
                     <p className="text-xs text-muted-foreground">Disponibles</p>
                   </div>
                 </div>

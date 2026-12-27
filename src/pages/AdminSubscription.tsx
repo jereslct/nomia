@@ -352,7 +352,7 @@ const AdminSubscription = () => {
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-base">{plan.name}</CardTitle>
                     {isRecommended && (
-                      <Badge className="bg-primary text-primary-foreground text-[10px]">
+                      <Badge className="bg-primary text-primary-foreground text-xs">
                         <Sparkles className="w-3 h-3 mr-1" />
                         Sugerido
                       </Badge>

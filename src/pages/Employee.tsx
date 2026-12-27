@@ -307,14 +307,24 @@ const Employee = () => {
                 </>
               )}
               {scanner.status === "success" && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-success/10 animate-scale-in">
-                  <div className="w-24 h-24 rounded-full bg-success flex items-center justify-center animate-bounce">
+                <div className={`absolute inset-0 flex flex-col items-center justify-center gap-4 animate-scale-in p-4 ${scanner.verificationStatus === "flagged" ? "bg-warning/15" : "bg-success/10"}`}>
+                  <div className={`w-24 h-24 rounded-full flex items-center justify-center ${scanner.verificationStatus === "flagged" ? "bg-warning" : "bg-success animate-bounce"}`}>
                     <CheckCircle className="w-12 h-12 text-success-foreground" />
                   </div>
                   <div className="text-center">
-                    <p className="text-xl font-bold text-success">¡{scanner.recordType === "entrada" ? "Entrada" : "Salida"} registrada!</p>
+                    <p className={`text-xl font-bold ${scanner.verificationStatus === "flagged" ? "text-warning" : "text-success"}`}>
+                      {scanner.recordType === "entrada"
+                        ? "¡Entrada registrada!"
+                        : scanner.recordType === "pausa_inicio"
+                          ? "Pausa iniciada"
+                          : scanner.recordType === "pausa_fin"
+                            ? "Fin de pausa registrado"
+                            : "¡Salida registrada!"}
+                    </p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      {new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}
+                      {scanner.verificationStatus === "flagged"
+                        ? "Con alerta de ubicación — queda para aprobación en 1 toque"
+                        : new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>
                 </div>

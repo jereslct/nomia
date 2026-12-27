@@ -32,7 +32,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ArrowLeft, MapPin, Plus, Loader2, Building2, ChevronRight, Pencil, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { ArrowLeft, MapPin, Plus, Loader2, Building2, ChevronRight, Pencil, Trash2, ToggleLeft, ToggleRight, Printer } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { buildStaticPosterPayload } from "@/lib/geofence";
+import QRCode from "react-qr-code";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -57,6 +60,9 @@ interface Location {
   created_by: string;
   qr_count?: number;
   attendance_count?: number;
+  verification_mode?: "dynamic_qr" | "static_qr_gps_selfie" | "hybrid";
+  geofence_radius_meters?: number;
+  static_poster_token?: string | null;
 }
 
 const locationNameSchema = z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100);
@@ -85,6 +91,9 @@ const AdminLocations = () => {
 
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [deletingLocation, setDeletingLocation] = useState<Location | null>(null);
+  const [posterLocation, setPosterLocation] = useState<{ location: Location; payload: string } | null>(null);
+  const [branchMode, setBranchMode] = useState<"dynamic_qr" | "static_qr_gps_selfie" | "hybrid">("dynamic_qr");
+  const [branchRadius, setBranchRadius] = useState("100");
 
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
@@ -234,10 +243,18 @@ const AdminLocations = () => {
     }
   };
 
+  const openPosterDialog = (loc: Location) => {
+    const token = loc.static_poster_token || crypto.randomUUID().replace(/-/g, "");
+    const payload = buildStaticPosterPayload(loc.id, token);
+    setPosterLocation({ location: loc, payload });
+  };
+
   const openEditDialog = (location: Location) => {
     setEditingLocation(location);
     setFormName(location.name);
     setFormAddress(location.address || "");
+    setBranchMode(location.verification_mode || "dynamic_qr");
+    setBranchRadius(String(location.geofence_radius_meters || 100));
     setNameError("");
     setEditDialogOpen(true);
   };
@@ -554,6 +571,15 @@ const AdminLocations = () => {
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8"
+                                    onClick={() => openPosterDialog(loc)}
+                                    title="Imprimir Cartel QR (A4)"
+                                  >
+                                    <Printer className="w-4 h-4 text-primary" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
                                     onClick={() => openEditDialog(loc)}
                                     title="Editar"
                                   >
@@ -639,6 +665,38 @@ const AdminLocations = () => {
                 onKeyDown={(e) => e.key === "Enter" && handleEditLocation()}
               />
             </div>
+            <div className="space-y-2">
+              <Label>Modo antifraude de sucursal</Label>
+              <Select
+                value={branchMode}
+                onValueChange={(v) => setBranchMode(v as "dynamic_qr" | "static_qr_gps_selfie" | "hybrid")}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="dynamic_qr">A) QR dinámico rotativo (tablet/caja)</SelectItem>
+                  <SelectItem value="static_qr_gps_selfie">B) Cartel QR impreso + GPS puntual + Selfie</SelectItem>
+                  <SelectItem value="hybrid">Híbrido (ambos habilitados)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {branchMode !== "dynamic_qr" && (
+              <div className="space-y-2">
+                <Label htmlFor="edit-radius">Radio de geocerco GPS (metros)</Label>
+                <Input
+                  id="edit-radius"
+                  type="number"
+                  min={20}
+                  max={1000}
+                  value={branchRadius}
+                  onChange={(e) => setBranchRadius(e.target.value)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Si falla el GPS o señal, la fichada no se bloquea: queda como &quot;Fichada con alerta&quot; para aprobar en 1 toque.
+                </p>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setEditDialogOpen(false); resetForm(); setEditingLocation(null); }}>
@@ -647,6 +705,35 @@ const AdminLocations = () => {
             <Button onClick={handleEditLocation} disabled={isSaving}>
               {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Guardar cambios
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Static QR Poster Dialog */}
+      <Dialog open={Boolean(posterLocation)} onOpenChange={(open) => { if (!open) setPosterLocation(null); }}>
+        <DialogContent className="sm:max-w-sm text-center">
+          <DialogHeader>
+            <DialogTitle>Cartel QR — {posterLocation?.location.name}</DialogTitle>
+            <DialogDescription>
+              Imprimí este cartel en A4 y pegalo en el acceso del local. Ubicación puntual solo al escanear (cero rastreo 24/7).
+            </DialogDescription>
+          </DialogHeader>
+          {posterLocation && (
+            <div className="flex flex-col items-center gap-4 py-4">
+              <div className="bg-white p-5 rounded-2xl border shadow-sm">
+                <QRCode value={posterLocation.payload} size={200} />
+              </div>
+              <p className="text-[10px] font-mono text-muted-foreground break-all px-2">
+                {posterLocation.payload}
+              </p>
+            </div>
+          )}
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setPosterLocation(null)}>Cerrar</Button>
+            <Button onClick={() => window.print()}>
+              <Printer className="w-4 h-4 mr-2" />
+              Imprimir A4
             </Button>
           </DialogFooter>
         </DialogContent>

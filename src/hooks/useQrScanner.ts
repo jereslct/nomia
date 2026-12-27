@@ -3,13 +3,16 @@ import { Html5Qrcode } from "html5-qrcode";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { captureSingleGpsReading, parseStaticPosterQr } from "@/lib/geofence";
 
 export type ScanStatus = "idle" | "scanning" | "success" | "error";
+export type DesiredScanEvent = "auto" | "entrada" | "pausa_inicio" | "pausa_fin" | "salida";
 
 interface UseQrScannerOptions {
   elementId: string;
-  onSuccess?: (recordType: "entrada" | "salida", message: string) => void;
+  onSuccess?: (recordType: string, message: string) => void;
   useBarCodeDetector?: boolean;
+  desiredEvent?: DesiredScanEvent;
 }
 
 const friendlyErrorMessages: Record<string, { message: string; suggestion: string }> = {
@@ -29,11 +32,18 @@ function getFriendlyError(code: string, fallbackMessage: string): string {
   return fallbackMessage;
 }
 
-export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false }: UseQrScannerOptions) {
+export function useQrScanner({
+  elementId,
+  onSuccess,
+  useBarCodeDetector = false,
+  desiredEvent = "auto",
+}: UseQrScannerOptions) {
   const { toast } = useToast();
   const { user } = useAuth();
   const [status, setStatus] = useState<ScanStatus>("idle");
-  const [recordType, setRecordType] = useState<"entrada" | "salida" | null>(null);
+  const [recordType, setRecordType] = useState<string | null>(null);
+  const [verificationStatus, setVerificationStatus] = useState<string>("verified");
+  const [flagReason, setFlagReason] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [errorCode, setErrorCode] = useState("");
@@ -96,8 +106,18 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
   const validateQrScan = useCallback(async (qrCode: string, forceReentry: boolean = false) => {
     try {
       if (!scanRequest.current || scanRequest.current.code !== qrCode) scanRequest.current = {code:qrCode,id:crypto.randomUUID()};
+      const isStaticPoster = parseStaticPosterQr(qrCode) !== null;
+      // Single foreground GPS read ONLY when scanning a printed static poster QR (never background tracking)
+      const gps = isStaticPoster ? await captureSingleGpsReading(2500) : null;
+
       const response = await supabase.functions.invoke("validate-qr-scan", {
-        body: { qr_code: qrCode, force_reentry: forceReentry, request_id:scanRequest.current.id },
+        body: {
+          qr_code: qrCode,
+          force_reentry: forceReentry,
+          request_id: scanRequest.current.id,
+          desired_event: desiredEvent,
+          ...(isStaticPoster ? { gps } : {}),
+        },
       });
 
       const errorObj = response.error as { context?: unknown; message?: string } | null;
@@ -129,10 +149,26 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
       }
 
       scanRequest.current = null;
+      const vStatus = String(parsed.verification_status || "verified");
       setRecordType(parsed.record_type);
+      setVerificationStatus(vStatus);
+      setFlagReason(parsed.flag_reason || null);
       setStatus("success");
+
+      const eventLabel =
+        parsed.record_type === "entrada"
+          ? "Entrada"
+          : parsed.record_type === "pausa_inicio"
+            ? "Inicio de pausa"
+            : parsed.record_type === "pausa_fin"
+              ? "Fin de pausa"
+              : "Salida";
+
       toast({
-        title: `¡${parsed.record_type === "entrada" ? "Entrada" : "Salida"} registrada!`,
+        title:
+          vStatus === "flagged"
+            ? `${eventLabel} registrada con alerta`
+            : `¡${eventLabel} registrada!`,
         description: parsed.message,
       });
 
@@ -142,12 +178,12 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
       setError("Error inesperado.", `UNEXPECTED: ${message}`);
       toast({ title: "Error", description: "Error inesperado.", variant: "destructive" });
     }
-  }, [user, onSuccess, toast, setError]);
+  }, [desiredEvent, onSuccess, toast, setError]);
 
   const handleScanSuccess = useCallback(async (result: string) => {
     await stopScanning();
 
-    if (!result.startsWith("nomia:")) {
+    if (!result.startsWith("nomia:") && !result.startsWith("nomia-static:")) {
       setError(getFriendlyError("INVALID_FORMAT", "Código QR no reconocido."), "INVALID_FORMAT");
       toast({ title: "Código no reconocido", description: "Asegurate de escanear un código QR generado por tu administrador.", variant: "destructive" });
       return;
@@ -240,6 +276,8 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
   return {
     status,
     recordType,
+    verificationStatus,
+    flagReason,
     isInitializing,
     errorMessage,
     errorCode,

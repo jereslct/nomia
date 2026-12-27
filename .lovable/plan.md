@@ -54,22 +54,20 @@ Severidades cualitativas provisionales. No se asignan cifras CVSS 4.0 sin valida
 
 ### Dependencias: hallazgo separado N17
 
-El escáner encontró **16 avisos** de producción en **8 paquetes afectados**, incluidos transitivos: `ws`, `@remix-run/router`, `react-router`, `lodash`, `xlsx` y `zod`, además de las dependencias declaradas bajo las que el escáner agrupa algunos de ellos. La tabla del escáner presenta cuatro dependencias contenedoras adicionales o compartidas; usar su resultado por versión instalada, no contar cada fila como un fallo independiente de la aplicación.
+El escáner encontró **16 avisos** sobre seis paquetes directos o transitivos: `ws`, `@remix-run/router`, `react-router`, `lodash`, `xlsx` y `zod`. No contar cada aviso como una vulnerabilidad explotable de Nomia.
 
 La severidad máxima informada es HIGH. Priorizar versiones compatibles y revisar alcance real: SSR no está presente en las rutas inspeccionadas; `xlsx` se usa para exportar, sin uso de `XLSX.read` encontrado; `ws` no demuestra por sí mismo un ataque al cliente web. Verificar procedencia y disponibilidad de versiones corregidas de SheetJS antes de instalar; no asumir que la versión sugerida está en npm. No migrar a React Router 7 o Zod 4 sin necesidad y pruebas de compatibilidad. No usar overrides para ocultar rangos vulnerables.
 
-## Controles positivos verificados y límites
+## Controles positivos y límites
 
-- Las cuatro funciones verifican identidad antes de sus operaciones sensibles; el alta manual además autoriza su organización.
-- QR valida prefijo, firma, expiración y existencia en base de datos; sus problemas no significan ausencia de todos esos controles.
-- Descargas de RRHH usan URLs firmadas de duración corta y apertura con `noopener,noreferrer`.
-- Helpers sensibles están en `app_private`; el trigger público de alta tiene ejecución restringida a roles de servicio.
-- No se encontró una clave privada incrustada en el cliente mediante la búsqueda realizada. La clave publicable no es un secreto. No se auditó exhaustivamente el historial completo de Git.
-- El seed contiene una contraseña demo compartida en texto literal. No se comprobó si sigue vigente en cuentas accesibles: verificar sin divulgarla y pedir autorización antes de desactivar cuentas o invalidar accesos de prueba.
-- Sesión publicada usa almacenamiento del navegador gestionado por el cliente generado. Es exposición potencial ante XSS, no una filtración demostrada; no editar archivos generados ni prometer cookies HttpOnly desde una SPA.
-- No se comprobaron ajustes reales de MFA, protección de contraseñas filtradas, límites de autenticación, esquemas expuestos por la API, retención de logs ni cifrado en reposo. Consultar configuración/documentación disponible antes de afirmarlos.
-- No se halló una suite de tests ni un comando de tests en el inventario. El último registro de compilación disponible dice build OK; no prueba seguridad. No se ejecutó lint, compilación, tests ni explotación en esta fase de planificación.
-- No se demostraron SQL injection, SSRF, command injection ni XSS ejecutable. El uso observado de consultas estructuradas es positivo, pero no certifica toda la aplicación.
+- Todas las tablas públicas consultadas tienen RLS; los tres contenedores RRHH son privados y las descargas usan URLs firmadas.
+- Las cuatro funciones verifican identidad; el alta autoriza organización. QR valida prefijo, firma, expiración y existencia.
+- Helpers sensibles están en `app_private`. No se encontró clave privada incrustada en el cliente en la búsqueda realizada; no se auditó todo el historial Git.
+- El seed incluye una contraseña demo compartida. No se comprobó su vigencia; no divulgarla ni desactivar cuentas sin autorización.
+- La sesión publicada usa almacenamiento del navegador del cliente generado: riesgo ante XSS, no filtración demostrada. No editar archivos generados ni prometer cookies HttpOnly desde una SPA.
+- Pendientes: configuración real de MFA, contraseñas filtradas, límites de autenticación, esquemas expuestos, retención y cifrado en reposo.
+- No se halló suite ni comando de tests. El último registro dice build OK; no prueba seguridad. No se ejecutaron lint, tests, ataques ni escrituras en esta fase.
+- No se demostraron SQL injection, SSRF, command injection ni XSS ejecutable. La inspección es inicial, no una certificación ni una revisión exhaustiva línea por línea de todos los archivos.
 
 ## Ejecución propuesta tras aprobación
 

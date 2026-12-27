@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { format } from "date-fns";
+import { escapeCsvField } from "./csvSafety";
 
 interface ExportColumn<T> {
   header: string;
@@ -28,13 +29,6 @@ export function exportToCSV<T>(
   const headers = columns.map((c) => c.header);
   const rows = buildRows(data, columns);
 
-  const escapeCsvField = (field: string | number) => {
-    const str = String(field);
-    if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
 
   const csv =
     BOM +

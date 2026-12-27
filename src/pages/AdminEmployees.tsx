@@ -633,7 +633,7 @@ const AdminEmployees = () => {
         .maybeSingle();
 
       // Create invitation
-      const { error } = await supabase
+      const { data: invitation, error } = await supabase
         .from("organization_members")
         .insert({
           organization_id: selectedOrg.id,
@@ -642,7 +642,7 @@ const AdminEmployees = () => {
           user_id: existingProfile?.user_id || null,
           status: existingProfile ? "accepted" : "pending",
           accepted_at: existingProfile ? new Date().toISOString() : null,
-        });
+        }).select("id").single();
 
       if (error) throw error;
 
@@ -651,12 +651,7 @@ const AdminEmployees = () => {
         try {
           const appUrl = window.location.origin;
           const { error: emailError } = await supabase.functions.invoke("send-invitation-email", {
-            body: {
-              to_email: inviteEmail.toLowerCase(),
-              organization_name: selectedOrg.name,
-              inviter_name: profile?.full_name || user.email || "Un administrador",
-              app_url: appUrl,
-            },
+            body: { invitation_id: invitation.id },
           });
 
           if (emailError) {
@@ -819,20 +814,20 @@ const AdminEmployees = () => {
         .select("user_id")
         .eq("email", email)
         .maybeSingle();
-      const { error } = await supabase.from("organization_members").insert({
+      const { data: invitation, error } = await supabase.from("organization_members").insert({
         organization_id: selectedOrg.id,
         invited_email: email,
         invited_by: user.id,
         user_id: existingProfile?.user_id || null,
         status: existingProfile ? "accepted" : "pending",
         accepted_at: existingProfile ? new Date().toISOString() : null,
-      });
+      }).select("id").single();
       if (!error) {
         successCount++;
         if (!existingProfile) {
           try {
             await supabase.functions.invoke("send-invitation-email", {
-              body: { to_email: email, organization_name: selectedOrg.name, inviter_name: profile?.full_name || user.email || "Un administrador", app_url: window.location.origin },
+              body: { invitation_id: invitation.id },
             });
           } catch { /* non-critical */ }
         }
@@ -877,10 +872,10 @@ const AdminEmployees = () => {
     for (const member of pendingSelected) {
       const orgName = member.organization_name || selectedOrg?.name || "";
       try {
-        await supabase.functions.invoke("send-invitation-email", {
-          body: { to_email: member.invited_email, organization_name: orgName, inviter_name: profile?.full_name || user?.email || "Un administrador", app_url: window.location.origin },
+        const {error} = await supabase.functions.invoke("send-invitation-email", {
+          body: { invitation_id: member.id },
         });
-        sent++;
+        if (!error) sent++;
       } catch { /* non-critical */ }
     }
     toast({ title: "Reenvío completado", description: `${sent} invitación(es) reenviadas.` });

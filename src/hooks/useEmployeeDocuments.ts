@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import type { Tables, Enums } from "@/integrations/supabase/types";
 import { toStoragePath } from "@/lib/storageFiles";
+import { uploadHrFile } from "@/lib/hrUpload";
 
 
 type DocumentCategory = Enums<"document_category">;
@@ -118,15 +119,7 @@ export function useEmployeeDocuments(userId?: string) {
       if (!user || !organizationId) throw new Error("No autenticado o sin organización");
 
       const targetUser = targetUserId || user.id;
-      const timestamp = Date.now();
-      const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const filePath = `${organizationId}/${targetUser}/${timestamp}_${sanitizedName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("employee-documents")
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
+      const filePath = await uploadHrFile("employee-documents",file,organizationId,targetUser);
 
       const { error: insertError } = await supabase
         .from("employee_documents")
@@ -142,7 +135,7 @@ export function useEmployeeDocuments(userId?: string) {
           uploaded_by: user.id,
         });
 
-      if (insertError) throw insertError;
+      if (insertError) { await supabase.storage.from("employee-documents").remove([filePath]); throw insertError; }
 
       await fetchDocuments();
     },

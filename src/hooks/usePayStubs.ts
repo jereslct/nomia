@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { toStoragePath } from "@/lib/storageFiles";
+import { uploadHrFile } from "@/lib/hrUpload";
 
 interface PayStub {
   id: string;
@@ -132,14 +133,7 @@ export const usePayStubs = (userId?: string) => {
       const orgId = await getOrganizationId();
       if (!orgId) throw new Error("No se encontró la organización.");
 
-      const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const filePath = `${orgId}/${targetUserId}/${periodYear}_${periodMonth}_${sanitizedName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("pay-stubs")
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) throw uploadError;
+      const filePath = await uploadHrFile("pay-stubs",file,orgId,targetUserId);
 
       const { error: insertError } = await supabase.from("pay_stubs").insert({
         user_id: targetUserId,
@@ -153,7 +147,7 @@ export const usePayStubs = (userId?: string) => {
         uploaded_by: user.id,
       });
 
-      if (insertError) throw insertError;
+      if (insertError) { await supabase.storage.from("pay-stubs").remove([filePath]); throw insertError; }
 
       toast({
         title: "Recibo subido",

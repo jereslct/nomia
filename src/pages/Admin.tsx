@@ -582,24 +582,12 @@ const Admin = () => {
   }, [qrDialogOpen, qrValue]);
 
   const generateQR = async () => {
-    // Use cryptographically secure random generation
-    const newCode = `nomia-${crypto.randomUUID()}`;
-    setQrValue(newCode);
-    setTimeLeft(300);
+    if (!locationId || !user) return;
+    const {data,error} = await supabase.functions.invoke("generate-secure-qr",{body:{location_id:locationId,duration_seconds:300}});
+    if(error || !data?.qr_code) { toast({title:"No se pudo generar el QR",description:"Verificá la ubicación y tus permisos.",variant:"destructive"}); return; }
+    setQrValue(data.qr_code);
+    setTimeLeft(data.expires_in_seconds);
 
-    // Save to database if we have location
-    if (locationId && user) {
-      try {
-        await supabase.from("qr_codes").insert({
-          location_id: locationId,
-          code: newCode,
-          expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-          created_by: user.id,
-        });
-      } catch (error) {
-        console.error("Error saving QR code:", error);
-      }
-    }
   };
 
   const formatCountdown = (seconds: number) => {

@@ -79,6 +79,7 @@ export type Database = {
           qr_code_id: string | null
           record_type: string
           recorded_at: string
+          request_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -89,6 +90,7 @@ export type Database = {
           qr_code_id?: string | null
           record_type: string
           recorded_at?: string
+          request_id?: string | null
           user_id: string
         }
         Update: {
@@ -98,6 +100,7 @@ export type Database = {
           qr_code_id?: string | null
           record_type?: string
           recorded_at?: string
+          request_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -560,6 +563,53 @@ export type Database = {
           },
         ]
       }
+      security_audit_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event: string
+          id: string
+          organization_id: string | null
+          resource_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          organization_id?: string | null
+          resource_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          organization_id?: string | null
+          resource_id?: string | null
+        }
+        Relationships: []
+      }
+      security_rate_limits: {
+        Row: {
+          attempts: number
+          expires_at: string
+          key: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts: number
+          expires_at: string
+          key: string
+        }
+        Update: {
+          attempts?: number
+          expires_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -734,7 +784,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      consume_security_quota: {
+        Args: { _action: string; _actor: string }
+        Returns: boolean
+      }
+      record_verified_attendance: {
+        Args: { _force?: boolean; _qr: string; _request: string; _user: string }
+        Returns: Json
+      }
     }
     Enums: {
       absence_status: "pending" | "approved" | "rejected"

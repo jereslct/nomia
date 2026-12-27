@@ -197,7 +197,7 @@ const AdminLocations = () => {
 
     const nameResult = locationNameSchema.safeParse(formName.trim());
     if (!nameResult.success) {
-      setNameError(nameResult.error.errors[0].message);
+      setNameError(nameResult.error.issues[0].message);
       return;
     }
     setNameError("");
@@ -246,7 +246,7 @@ const AdminLocations = () => {
 
     const nameResult = locationNameSchema.safeParse(formName.trim());
     if (!nameResult.success) {
-      setNameError(nameResult.error.errors[0].message);
+      setNameError(nameResult.error.issues[0].message);
       return;
     }
     setNameError("");

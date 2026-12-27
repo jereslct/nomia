@@ -1,3 +1,4 @@
+import { uploadHrFile } from "@/lib/hrUpload";
 import { Seo } from "@/components/Seo";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -107,13 +108,7 @@ const Absences = () => {
       let certificateFileName: string | undefined;
 
       if (certificateFile && organizationId) {
-        const ext = certificateFile.name.split(".").pop();
-        const path = `${organizationId}/${user.id}/${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("absence-certificates")
-          .upload(path, certificateFile);
-
-        if (uploadError) throw uploadError;
+        const path = await uploadHrFile("absence-certificates",certificateFile,organizationId,user.id);
 
         certificateUrl = path;
         certificateFileName = certificateFile.name;

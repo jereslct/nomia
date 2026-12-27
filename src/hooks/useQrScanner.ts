@@ -42,6 +42,7 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
   const [pendingQrCode, setPendingQrCode] = useState<string | null>(null);
   const [reentryInfo, setReentryInfo] = useState<{ entry_count: number; exit_count: number } | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const scanRequest = useRef<{code:string;id:string}|null>(null);
 
   const requestCameraPermission = async (): Promise<boolean> => {
     try {
@@ -91,8 +92,9 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
 
   const validateQrScan = useCallback(async (qrCode: string, forceReentry: boolean = false) => {
     try {
+      if (!scanRequest.current || scanRequest.current.code !== qrCode) scanRequest.current = {code:qrCode,id:crypto.randomUUID()};
       const response = await supabase.functions.invoke("validate-qr-scan", {
-        body: { qr_code: qrCode, force_reentry: forceReentry },
+        body: { qr_code: qrCode, force_reentry: forceReentry, request_id:scanRequest.current.id },
       });
 
       const responseData = response.data || (response.error as any)?.context || response.error;
@@ -122,6 +124,7 @@ export function useQrScanner({ elementId, onSuccess, useBarCodeDetector = false 
         return;
       }
 
+      scanRequest.current = null;
       setRecordType(parsed.record_type);
       setStatus("success");
       toast({

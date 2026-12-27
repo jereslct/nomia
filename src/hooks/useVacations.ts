@@ -227,30 +227,6 @@ export function useVacations() {
 
       if (error) return { error: error.message };
 
-      if (params.status === "approved") {
-        const request = requests.find((r) => r.id === params.id);
-        if (request) {
-          const currentYear = new Date().getFullYear();
-          const { data: currentBalance } = await supabase
-            .from("vacation_balances")
-            .select("*")
-            .eq("user_id", request.user_id)
-            .eq("organization_id", request.organization_id)
-            .eq("year", currentYear)
-            .maybeSingle();
-
-          if (currentBalance) {
-            await supabase
-              .from("vacation_balances")
-              .update({
-                used_days: (currentBalance as VacationBalance).used_days + request.days_count,
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", (currentBalance as VacationBalance).id);
-          }
-        }
-      }
-
       await fetchData();
       return { error: null };
     },

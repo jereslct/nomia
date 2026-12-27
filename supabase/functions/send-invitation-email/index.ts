@@ -1,167 +1,16 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "https://esm.sh/resend@2.0.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
-
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-
-// Helper to get CORS headers with origin validation
-function getCorsHeaders(origin: string | null): Record<string, string> {
-  const allowedOrigins = [
-    Deno.env.get("APP_URL") || "",
-    "http://localhost:5173",
-    "http://localhost:8080",
-  ].filter(Boolean);
-  
-  const allowedOrigin = origin && allowedOrigins.some(allowed => 
-    origin === allowed || origin.endsWith(".lovable.app")
-  ) ? origin : allowedOrigins[0] || "*";
-  
-  return {
-    "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  };
-}
-
-interface InvitationEmailRequest {
-  to_email: string;
-  organization_name: string;
-  inviter_name: string;
-  app_url: string;
-}
-
-// HTML escape function to prevent XSS/HTML injection
-function escapeHtml(unsafe: string): string {
-  return unsafe
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-// Validate URL is from allowed origins
-function isValidAppUrl(url: string): boolean {
-  try {
-    const parsedUrl = new URL(url);
-    // Only allow https in production, http for localhost development
-    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
-      return false;
-    }
-    // Block javascript: and data: URLs
-    if (url.toLowerCase().startsWith("javascript:") || url.toLowerCase().startsWith("data:")) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Validate email format
-function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email) && email.length <= 254;
-}
-
-const handler = async (req: Request): Promise<Response> => {
-  console.log("send-invitation-email function called");
-
-  const origin = req.headers.get("origin");
-  const corsHeaders = getCorsHeaders(origin);
-
-  // Handle CORS preflight requests
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  try {
-    // Verify authentication
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      console.error("No authorization header provided");
-      return new Response(
-        JSON.stringify({ success: false, error: "No autorizado" }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    // Create Supabase client and verify the user
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-
-    if (authError || !user) {
-      console.error("Auth error:", authError?.message);
-      return new Response(
-        JSON.stringify({ success: false, error: "No autorizado" }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    // Verify user has admin role
-    const { data: roleData, error: roleError } = await supabaseAdmin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single();
-
-    if (roleError || roleData?.role !== "admin") {
-      console.error("User is not an admin:", user.id);
-      return new Response(
-        JSON.stringify({ success: false, error: "Prohibido - Se requiere acceso de administrador" }),
-        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    const { to_email, organization_name, inviter_name, app_url }: InvitationEmailRequest = await req.json();
-
-    // Input validation
-    if (!to_email || !organization_name || !inviter_name || !app_url) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Faltan campos obligatorios" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    if (!isValidEmail(to_email)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Formato de email inválido" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    if (!isValidAppUrl(app_url)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "URL de aplicación inválida" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    // Validate string lengths to prevent abuse
-    if (organization_name.length > 100 || inviter_name.length > 100) {
-      return new Response(
-        JSON.stringify({ success: false, error: "La longitud del campo excede el máximo permitido" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    console.log(`Sending invitation email to: ${to_email} by admin: ${user.id}`);
-    console.log(`Organization: ${organization_name}, Inviter: ${inviter_name}`);
-
-    // Escape all user-controlled inputs for HTML context
-    const safeOrgName = escapeHtml(organization_name);
-    const safeInviterName = escapeHtml(inviter_name);
-    const safeToEmail = escapeHtml(to_email);
-    // app_url is validated and used in href, needs URL encoding for safety
-    const safeAppUrl = encodeURI(app_url);
-
-    const emailResponse = await resend.emails.send({
-      from: "Nomia <onboarding@resend.dev>",
-      to: [to_email],
-      subject: `Te han invitado a unirte a ${safeOrgName}`,
+import { Resend } from 'npm:resend@2.0.0';
+import { z,preflight,parseBody,authenticate,requireAdmin,orgAccess,quota,response,failure,HttpError,escapeHtml,APP_ORIGIN,audit } from '../_shared/security.ts';
+const schema=z.object({invitation_id:z.string().uuid()}).strict();
+Deno.serve(async(req)=>{const early=preflight(req);if(early)return early;try{
+ const {caller,admin,user}=await authenticate(req);await requireAdmin(caller,user.id);const b=await parseBody(req,schema);
+ const {data:invitation,error}=await admin.from('organization_members').select('id,organization_id,invited_email,status').eq('id',b.invitation_id).maybeSingle();
+ if(error||!invitation||invitation.status!=='pending')throw new HttpError(403,'Invitación no autorizada');
+ const org=await orgAccess(admin,invitation.organization_id,user.id,true);await quota(admin,user.id,'invitation.send');
+ const {data:profile}=await caller.from('profiles').select('full_name').eq('user_id',user.id).maybeSingle();
+ const to_email=z.string().email().max(254).parse(invitation.invited_email);
+ const safeOrgName=escapeHtml(org.name);const safeInviterName=escapeHtml(profile?.full_name||'Un administrador');const safeToEmail=escapeHtml(to_email);const safeAppUrl=APP_ORIGIN;
+ const key=Deno.env.get('RESEND_API_KEY');if(!key)throw new HttpError(503,'Servicio de correo no disponible');
+ const emailResponse=await new Resend(key).emails.send({from:'Nomia <onboarding@resend.dev>',to:[to_email],subject:`Te han invitado a unirte a ${org.name.slice(0,100)}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -202,7 +51,7 @@ const handler = async (req: Request): Promise<Response> => {
                       <table width="100%" cellpadding="0" cellspacing="0">
                         <tr>
                           <td align="center" style="padding: 8px 0 24px;">
-                            <a href="${safeAppUrl}/auth" 
+                            <a href="${safeAppUrl}/acceso?mode=signup" 
                                style="display: inline-block; padding: 14px 32px; background-color: #3b82f6; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 16px; border-radius: 8px;">
                               Crear mi cuenta
                             </a>
@@ -231,27 +80,7 @@ const handler = async (req: Request): Promise<Response> => {
         </body>
         </html>
       `,
-    });
-
-    console.log("Email sent successfully:", emailResponse);
-
-    return new Response(JSON.stringify({ success: true, data: emailResponse }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        ...corsHeaders,
-      },
-    });
-  } catch (error: any) {
-    console.error("Error in send-invitation-email function:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: "Error al enviar el email de invitación" }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
-  }
-};
-
-serve(handler);
+ });
+ if(emailResponse.error)throw new HttpError(503,'No se pudo enviar la invitación. La invitación sigue guardada.');
+ await audit(admin,user.id,'invitation.send',org.id,invitation.id);return response(req,{success:true});
+}catch(e){return failure(req,e);}});

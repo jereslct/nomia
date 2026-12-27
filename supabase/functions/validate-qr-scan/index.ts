@@ -133,13 +133,22 @@ Deno.serve(async (req) => {
 
     const { data: qr, error } = await admin
       .from("qr_codes")
-      .select("id, location_id")
+      .select("id, location_id, created_by")
       .eq("code", body.qr_code)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
 
     if (error || !qr || qr.location_id !== parts[1]) {
       throw new HttpError(400, "Código QR no válido", "QR_NOT_FOUND");
+    }
+
+    // A QR proves presence only when someone else displayed it
+    if (qr.created_by === user.id) {
+      throw new HttpError(
+        403,
+        "No podés fichar con un QR generado desde tu propia cuenta.",
+        "SELF_GENERATED_QR"
+      );
     }
 
     // Use record_flexible_attendance when an explicit pause event is requested; fallback to record_verified_attendance

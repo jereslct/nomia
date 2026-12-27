@@ -71,37 +71,122 @@ export type Database = {
           },
         ]
       }
+      attendance_corrections: {
+        Row: {
+          action: string
+          actor_id: string
+          attendance_record_id: string | null
+          created_at: string
+          id: string
+          new_value: Json | null
+          organization_id: string
+          previous_value: Json | null
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          attendance_record_id?: string | null
+          created_at?: string
+          id?: string
+          new_value?: Json | null
+          organization_id: string
+          previous_value?: Json | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          attendance_record_id?: string | null
+          created_at?: string
+          id?: string
+          new_value?: Json | null
+          organization_id?: string
+          previous_value?: Json | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_corrections_attendance_record_id_fkey"
+            columns: ["attendance_record_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_corrections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_records: {
         Row: {
           created_at: string
+          distance_meters: number | null
+          flag_reason: string | null
+          gps_accuracy_m: number | null
+          gps_lat: number | null
+          gps_lng: number | null
           id: string
           location_id: string
           qr_code_id: string | null
           record_type: string
           recorded_at: string
           request_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          selfie_path: string | null
           user_id: string
+          verification_method: string
+          verification_status: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          distance_meters?: number | null
+          flag_reason?: string | null
+          gps_accuracy_m?: number | null
+          gps_lat?: number | null
+          gps_lng?: number | null
           id?: string
           location_id: string
           qr_code_id?: string | null
           record_type: string
           recorded_at?: string
           request_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          selfie_path?: string | null
           user_id: string
+          verification_method?: string
+          verification_status?: string
         }
         Update: {
           created_at?: string
+          distance_meters?: number | null
+          flag_reason?: string | null
+          gps_accuracy_m?: number | null
+          gps_lat?: number | null
+          gps_lng?: number | null
           id?: string
           location_id?: string
           qr_code_id?: string | null
           record_type?: string
           recorded_at?: string
           request_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          selfie_path?: string | null
           user_id?: string
+          verification_method?: string
+          verification_status?: string
         }
         Relationships: [
           {
@@ -120,10 +205,46 @@ export type Database = {
           },
         ]
       }
+      billing_webhook_events: {
+        Row: {
+          event_id: string
+          id: string
+          payload: Json | null
+          processed_at: string
+          provider: string
+          resource_id: string | null
+          signature_valid: boolean
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string
+          provider?: string
+          resource_id?: string | null
+          signature_valid?: boolean
+          topic: string
+        }
+        Update: {
+          event_id?: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string
+          provider?: string
+          resource_id?: string | null
+          signature_valid?: boolean
+          topic?: string
+        }
+        Relationships: []
+      }
       employee_assignments: {
         Row: {
           created_at: string
+          dni: string | null
           id: string
+          kiosk_pin: string | null
           location_id: string | null
           organization_id: string
           shift_id: string | null
@@ -133,7 +254,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          dni?: string | null
           id?: string
+          kiosk_pin?: string | null
           location_id?: string | null
           organization_id: string
           shift_id?: string | null
@@ -142,7 +265,9 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          dni?: string | null
           id?: string
+          kiosk_pin?: string | null
           location_id?: string | null
           organization_id?: string
           shift_id?: string | null
@@ -268,32 +393,50 @@ export type Database = {
           address: string | null
           created_at: string
           created_by: string
+          geofence_radius_meters: number
           id: string
           is_active: boolean
+          latitude: number | null
+          longitude: number | null
           name: string
           organization_id: string | null
+          require_selfie: boolean
+          static_poster_token: string | null
           updated_at: string
+          verification_mode: string
         }
         ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
           created_by: string
+          geofence_radius_meters?: number
           id?: string
           is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
           name: string
           organization_id?: string | null
+          require_selfie?: boolean
+          static_poster_token?: string | null
           updated_at?: string
+          verification_mode?: string
         }
         Update: {
           address?: string | null
           created_at?: string
           created_by?: string
+          geofence_radius_meters?: number
           id?: string
           is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           organization_id?: string | null
+          require_selfie?: boolean
+          static_poster_token?: string | null
           updated_at?: string
+          verification_mode?: string
         }
         Relationships: [
           {
@@ -347,12 +490,79 @@ export type Database = {
           },
         ]
       }
+      organization_subscriptions: {
+        Row: {
+          billing_cycle: string
+          cancellation_code: string | null
+          cancelled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          employee_limit: number
+          grace_until: string | null
+          id: string
+          mp_payer_email: string | null
+          mp_preapproval_id: string | null
+          organization_id: string
+          plan_code: string
+          price_ars: number
+          status: string
+          trial_ends_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_cycle?: string
+          cancellation_code?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          employee_limit?: number
+          grace_until?: string | null
+          id?: string
+          mp_payer_email?: string | null
+          mp_preapproval_id?: string | null
+          organization_id: string
+          plan_code?: string
+          price_ars?: number
+          status?: string
+          trial_ends_at?: string
+          updated_at?: string
+        }
+        Update: {
+          billing_cycle?: string
+          cancellation_code?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          employee_limit?: number
+          grace_until?: string | null
+          id?: string
+          mp_payer_email?: string | null
+          mp_preapproval_id?: string | null
+          organization_id?: string
+          plan_code?: string
+          price_ars?: number
+          status?: string
+          trial_ends_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           created_at: string
           id: string
           name: string
           owner_id: string
+          timezone: string
           updated_at: string
         }
         ComputedFields: never
@@ -361,6 +571,7 @@ export type Database = {
           id?: string
           name: string
           owner_id: string
+          timezone?: string
           updated_at?: string
         }
         Update: {
@@ -368,6 +579,7 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          timezone?: string
           updated_at?: string
         }
         Relationships: []
@@ -486,6 +698,39 @@ export type Database = {
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "evaluation_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      privacy_consents: {
+        Row: {
+          accepted_at: string
+          id: string
+          organization_id: string
+          policy_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          id?: string
+          organization_id: string
+          policy_version?: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: string
+          organization_id?: string
+          policy_version?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "privacy_consents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -612,6 +857,45 @@ export type Database = {
           key?: string
         }
         Relationships: []
+      }
+      subscription_cancellation_requests: {
+        Row: {
+          confirmation_code: string
+          created_at: string
+          id: string
+          mp_cancelled: boolean
+          organization_id: string
+          reason: string | null
+          requested_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmation_code: string
+          created_at?: string
+          id?: string
+          mp_cancelled?: boolean
+          organization_id: string
+          reason?: string | null
+          requested_by: string
+        }
+        Update: {
+          confirmation_code?: string
+          created_at?: string
+          id?: string
+          mp_cancelled?: boolean
+          organization_id?: string
+          reason?: string | null
+          requested_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_cancellation_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -790,6 +1074,25 @@ export type Database = {
       consume_security_quota: {
         Args: { _action: string; _actor: string }
         Returns: boolean
+      }
+      record_flexible_attendance: {
+        Args: {
+          _desired_event?: string
+          _distance_meters?: number
+          _flag_reason?: string
+          _force?: boolean
+          _gps_accuracy_m?: number
+          _gps_lat?: number
+          _gps_lng?: number
+          _location: string
+          _qr?: string
+          _request: string
+          _selfie_path?: string
+          _user: string
+          _verification_method?: string
+          _verification_status?: string
+        }
+        Returns: Json
       }
       record_verified_attendance: {
         Args: { _force?: boolean; _qr: string; _request: string; _user: string }

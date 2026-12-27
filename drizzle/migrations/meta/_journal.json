@@ -15,6 +15,34 @@
       "when": 1798385895012,
       "tag": "0001_security_hardening_scoped_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798388284053,
+      "tag": "0002_security_hr_metadata_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798388378609,
+      "tag": "0003_security_membership_binding",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798388516306,
+      "tag": "0004_security_hr_trigger_compatibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798388680016,
+      "tag": "0005_security_policy_efficiency",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { employeeSchema } from "@/lib/employeeValidation";
 import { Seo } from "@/components/Seo";
 import { EmployeesTabs } from "@/components/EmployeesTabs";
 import { useState, useEffect, useMemo } from "react";
@@ -194,38 +195,17 @@ const AdminEmployees = () => {
 
   const handleCreateEmployee = async () => {
     setCreateError("");
-    if (createFullName.trim().length < 2) {
-      setCreateError("Ingresá el nombre completo del empleado.");
-      return;
-    }
-    try {
-      emailSchema.parse(createEmail.trim());
-    } catch {
-      setCreateError("Ingresá un correo electrónico válido.");
-      return;
-    }
-    if (createPassword.length < 8) {
-      setCreateError("La contraseña temporal debe tener al menos 8 caracteres.");
-      return;
-    }
-    if (!createOrgId) {
-      setCreateError("Seleccioná una organización.");
-      return;
-    }
+    const validated = employeeSchema.safeParse({
+      full_name:createFullName.trim(), email:createEmail.trim().toLowerCase(), password:createPassword,
+      organization_id:createOrgId, phone_number:createPhone.trim()||null, role:createRole,
+      location_id:createLocationId||null, shift_id:createShiftId||null,
+    });
+    if (!validated.success) { setCreateError(validated.error.issues[0]?.message || "Datos inválidos"); return; }
 
     setIsCreatingEmployee(true);
     try {
       const { data, error } = await supabase.functions.invoke("create-employee", {
-        body: {
-          full_name: createFullName.trim(),
-          email: createEmail.trim().toLowerCase(),
-          password: createPassword,
-          organization_id: createOrgId,
-          phone_number: createPhone.trim() || null,
-          role: createRole,
-          location_id: createLocationId || null,
-          shift_id: createShiftId || null,
-        },
+        body: validated.data,
       });
 
       const payload = data as { error?: string; success?: boolean } | null;
@@ -952,7 +932,7 @@ const AdminEmployees = () => {
               <CardDescription>Selecciona una organización para ver sus empleados</CardDescription>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+            <Dialog open={createDialogOpen} onOpenChange={(open) => { setCreateDialogOpen(open); if (!open) { setCreatePassword(""); setCreatedSummary(null); } }}>
               <DialogTrigger asChild>
                 <Button variant="hero" size="sm" onClick={openCreateDialog} disabled={organizations.length === 0}>
                   <UserPlus className="w-4 h-4" />
@@ -999,16 +979,16 @@ const AdminEmployees = () => {
                     <div className="space-y-4 py-2">
                       <div className="space-y-2">
                         <Label htmlFor="empName">Nombre completo *</Label>
-                        <Input id="empName" value={createFullName} onChange={(e) => setCreateFullName(e.target.value)} placeholder="Ej: Ana Pérez" />
+                        <Input id="empName" maxLength={120} value={createFullName} onChange={(e) => setCreateFullName(e.target.value)} placeholder="Ej: Ana Pérez" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="empEmail">Correo electrónico *</Label>
-                        <Input id="empEmail" type="email" value={createEmail} onChange={(e) => setCreateEmail(e.target.value)} placeholder="empleado@email.com" />
+                        <Input id="empEmail" type="email" maxLength={254} value={createEmail} onChange={(e) => setCreateEmail(e.target.value)} placeholder="empleado@email.com" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="empPass">Contraseña temporal *</Label>
                         <div className="flex gap-2">
-                          <Input id="empPass" value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
+                          <Input id="empPass" type="password" maxLength={72} value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
                           <Button type="button" variant="outline" onClick={generatePassword}>Generar</Button>
                         </div>
                       </div>
@@ -1026,7 +1006,7 @@ const AdminEmployees = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label htmlFor="empPhone">Teléfono</Label>
-                          <Input id="empPhone" value={createPhone} onChange={(e) => setCreatePhone(e.target.value)} placeholder="Opcional" />
+                          <Input id="empPhone" maxLength={40} value={createPhone} onChange={(e) => setCreatePhone(e.target.value)} placeholder="Opcional" />
                         </div>
                         <div className="space-y-2">
                           <Label>Rol</Label>

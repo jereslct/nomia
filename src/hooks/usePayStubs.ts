@@ -1,3 +1,4 @@
+import { resolveOrganizationId } from "@/lib/organizationAccess";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,24 +39,7 @@ export const usePayStubs = (userId?: string) => {
 
   const getOrganizationId = useCallback(async (): Promise<string | null> => {
     if (!user) return null;
-
-    if (isAdmin) {
-      const { data } = await supabase
-        .from("organizations")
-        .select("id")
-        .eq("owner_id", user.id)
-        .order("created_at", { ascending: true })
-        .limit(1);
-      return data?.[0]?.id ?? null;
-    }
-
-    const { data } = await supabase
-      .from("organization_members")
-      .select("organization_id")
-      .eq("user_id", user.id)
-      .eq("status", "accepted")
-      .limit(1);
-    return data?.[0]?.organization_id ?? null;
+    return resolveOrganizationId(user.id,isAdmin);
   }, [user, isAdmin]);
 
   const fetchPayStubs = useCallback(async () => {

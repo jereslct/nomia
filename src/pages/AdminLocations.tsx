@@ -114,7 +114,6 @@ const AdminLocations = () => {
       const { data: orgs, error } = await supabase
         .from("organizations")
         .select("id, name, created_at")
-        .eq("owner_id", user.id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;

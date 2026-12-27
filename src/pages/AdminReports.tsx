@@ -296,7 +296,6 @@ const AdminReports = () => {
     const { data } = await supabase
       .from("organizations")
       .select("id, name")
-      .eq("owner_id", user.id)
       .order("name");
     setOrganizations(data || []);
     setLoadingOrgs(false);

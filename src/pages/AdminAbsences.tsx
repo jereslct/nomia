@@ -117,7 +117,6 @@ const AdminAbsences = () => {
     const { data } = await supabase
       .from("organizations")
       .select("id, name")
-      .eq("owner_id", user.id)
       .order("created_at", { ascending: true });
     const orgs = data || [];
     setOrganizations(orgs);

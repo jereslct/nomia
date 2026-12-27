@@ -211,7 +211,6 @@ const Admin = () => {
       const { data: existingOrgs } = await supabase
         .from("organizations")
         .select("id")
-        .eq("owner_id", user.id)
         .order("created_at", { ascending: true })
         .limit(1);
 
@@ -260,7 +259,6 @@ const Admin = () => {
       const { data: orgs } = await supabase
         .from("organizations")
         .select("id, name")
-        .eq("owner_id", user.id)
         .order("created_at", { ascending: true });
 
       if (!orgs || orgs.length === 0) return;

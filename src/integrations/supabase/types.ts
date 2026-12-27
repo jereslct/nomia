@@ -567,6 +567,7 @@ export type Database = {
         Row: {
           actor_id: string | null
           created_at: string
+          details: Json | null
           event: string
           id: string
           organization_id: string | null
@@ -576,6 +577,7 @@ export type Database = {
         Insert: {
           actor_id?: string | null
           created_at?: string
+          details?: Json | null
           event: string
           id?: string
           organization_id?: string | null
@@ -584,6 +586,7 @@ export type Database = {
         Update: {
           actor_id?: string | null
           created_at?: string
+          details?: Json | null
           event?: string
           id?: string
           organization_id?: string | null

@@ -43,6 +43,7 @@ import { z } from "zod";
 
 interface Organization {
   id: string;
+  owner_id?: string;
   name: string;
   created_at: string;
   member_count?: number;
@@ -270,8 +271,7 @@ const AdminEmployees = () => {
       // Get organizations owned by this admin
       const { data: orgs, error } = await supabase
         .from("organizations")
-        .select("id, name, created_at")
-        .eq("owner_id", user.id)
+        .select("id, name, created_at, owner_id")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -411,7 +411,7 @@ const AdminEmployees = () => {
       const { data: orgs } = await supabase
         .from("organizations")
         .select("id, name")
-        .eq("owner_id", user.id);
+        ;
 
       if (!orgs || orgs.length === 0) {
         setAllMembers([]);
@@ -543,7 +543,7 @@ const AdminEmployees = () => {
           name: newOrgName.trim(),
           owner_id: user.id,
         })
-        .select("id, name, created_at")
+        .select("id, name, created_at, owner_id")
         .single();
 
       if (error) throw error;
@@ -1209,6 +1209,7 @@ const AdminEmployees = () => {
                         className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                         title="Eliminar organización"
                         aria-label="Eliminar organización"
+                        disabled={org.owner_id !== user?.id}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

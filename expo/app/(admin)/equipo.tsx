@@ -244,7 +244,7 @@ export default function EquipoScreen() {
 
         <View style={styles.tabRow}>
           {tabs.map((t) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={t.id}
               style={[styles.tab, section === t.id && styles.tabActive]}
               onPress={() => setSection(t.id)}
@@ -286,7 +286,7 @@ export default function EquipoScreen() {
                 onChangeText={setNewPass}
                 secureTextEntry
               />
-              <Pressable style={styles.btn} onPress={createEmployee} disabled={creating}>
+              <Pressable accessibilityRole="button" style={styles.btn} onPress={createEmployee} disabled={creating}>
                 <Text style={styles.btnText}>{creating ? "Creando..." : "Crear empleado"}</Text>
               </Pressable>
             </View>
@@ -315,7 +315,7 @@ export default function EquipoScreen() {
                 </Text>
                 {v.status === "pending" ? (
                   <View style={styles.actionRow}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                       onPress={() => reviewVacation(v.id, "approved")}
                     >
@@ -323,7 +323,7 @@ export default function EquipoScreen() {
                         Aprobar
                       </Text>
                     </Pressable>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                       onPress={() => reviewVacation(v.id, "rejected")}
                     >
@@ -348,7 +348,7 @@ export default function EquipoScreen() {
                 </Text>
                 {a.status === "pending" ? (
                   <View style={styles.actionRow}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                       onPress={() => reviewAbsence(a.id, "approved")}
                     >
@@ -356,7 +356,7 @@ export default function EquipoScreen() {
                         Justificar
                       </Text>
                     </Pressable>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                       onPress={() => reviewAbsence(a.id, "rejected")}
                     >
@@ -379,7 +379,7 @@ export default function EquipoScreen() {
                 </Text>
                 {d.status === "pending" ? (
                   <View style={styles.actionRow}>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                       onPress={() => reviewDoc(d.id, "approved")}
                     >
@@ -387,7 +387,7 @@ export default function EquipoScreen() {
                         Aprobar
                       </Text>
                     </Pressable>
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                       onPress={() => reviewDoc(d.id, "rejected")}
                     >
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   },
   tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: "#042f2e", fontWeight: "700" },
+  tabTextActive: { color: "#082f49", fontWeight: "700" },
   list: { gap: 10 },
   card: {
     backgroundColor: theme.card,
@@ -459,5 +459,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 4,
   },
-  btnText: { color: "#042f2e", fontWeight: "700", fontSize: 14 },
+  btnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
 });

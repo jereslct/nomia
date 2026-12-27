@@ -131,17 +131,17 @@ export default function LiquidacionScreen() {
         <Text style={styles.subtitle}>Ley 11.544 · Extras 50%/100%, nocturnas y descanso 12h</Text>
 
         <View style={styles.monthBar}>
-          <Pressable style={styles.monthBtn} onPress={() => setMonth((m) => shiftMonth(m, -1))}>
+          <Pressable accessibilityRole="button" style={styles.monthBtn} onPress={() => setMonth((m) => shiftMonth(m, -1))}>
             <Ionicons name="chevron-back" size={20} color={theme.text} />
           </Pressable>
           <Text style={styles.monthText}>{month}</Text>
-          <Pressable style={styles.monthBtn} onPress={() => setMonth((m) => shiftMonth(m, 1))}>
+          <Pressable accessibilityRole="button" style={styles.monthBtn} onPress={() => setMonth((m) => shiftMonth(m, 1))}>
             <Ionicons name="chevron-forward" size={20} color={theme.text} />
           </Pressable>
         </View>
 
-        <Pressable style={styles.shareBtn} onPress={shareCsv} disabled={rows.length === 0}>
-          <Ionicons name="share-outline" size={18} color="#042f2e" />
+        <Pressable accessibilityRole="button" style={styles.shareBtn} onPress={shareCsv} disabled={rows.length === 0}>
+          <Ionicons name="share-outline" size={18} color="#082f49" />
           <Text style={styles.shareBtnText}>Compartir resumen CSV al contador</Text>
         </Pressable>
 
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  shareBtnText: { color: "#042f2e", fontWeight: "700", fontSize: 14 },
+  shareBtnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
   card: {
     backgroundColor: theme.card,
     borderRadius: 14,

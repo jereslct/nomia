@@ -283,7 +283,7 @@ export default function CarpetaScreen() {
         <Text style={styles.title}>Mi Carpeta</Text>
         <View style={styles.tabRow}>
           {tabs.map((t) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={t.id}
               style={[styles.tab, section === t.id && styles.tabActive]}
               onPress={() => setSection(t.id)}
@@ -303,7 +303,7 @@ export default function CarpetaScreen() {
               <Text style={styles.empty}>No tenés recibos de sueldo cargados todavía.</Text>
             ) : (
               stubs.map((s) => (
-                <Pressable key={s.id} style={styles.card} onPress={() => openStub(s)}>
+                <Pressable accessibilityRole="button" key={s.id} style={styles.card} onPress={() => openStub(s)}>
                   <Ionicons name="document-text-outline" size={24} color={theme.primary} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>
@@ -355,7 +355,7 @@ export default function CarpetaScreen() {
                 value={vacReason}
                 onChangeText={setVacReason}
               />
-              <Pressable style={styles.btn} onPress={requestVacation} disabled={busy}>
+              <Pressable accessibilityRole="button" style={styles.btn} onPress={requestVacation} disabled={busy}>
                 <Text style={styles.btnText}>Enviar solicitud</Text>
               </Pressable>
             </View>
@@ -369,7 +369,7 @@ export default function CarpetaScreen() {
                   <Text style={styles.cardMeta}>Estado: {v.status}</Text>
                 </View>
                 {v.status === "pending" ? (
-                  <Pressable onPress={() => cancelVacation(v.id)}>
+                  <Pressable accessibilityRole="button" onPress={() => cancelVacation(v.id)}>
                     <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
                       Cancelar
                     </Text>
@@ -391,7 +391,7 @@ export default function CarpetaScreen() {
                       Estado: {a.status} {a.certificate_url ? "· Con certificado" : ""}
                     </Text>
                   </View>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     style={styles.smallBtn}
                     onPress={() => uploadDocument("absence-certificates", a.id)}
                     disabled={busy}
@@ -413,7 +413,7 @@ export default function CarpetaScreen() {
                 value={docTitle}
                 onChangeText={setDocTitle}
               />
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.btn}
                 onPress={() => uploadDocument("employee-documents")}
                 disabled={busy}
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   },
   tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: "#042f2e", fontWeight: "700" },
+  tabTextActive: { color: "#082f49", fontWeight: "700" },
   list: { gap: 10 },
   card: {
     flexDirection: "row",
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 4,
   },
-  btnText: { color: "#042f2e", fontWeight: "700", fontSize: 14 },
+  btnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
   smallBtn: {
     backgroundColor: theme.surface,
     borderRadius: 8,

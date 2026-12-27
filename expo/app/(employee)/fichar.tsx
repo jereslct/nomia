@@ -188,7 +188,7 @@ export default function FicharScreen() {
             <Text style={styles.subtitle}>Escaneá el QR de tu sucursal</Text>
           </View>
           {isAdmin ? (
-            <Pressable style={styles.switchBtn} onPress={() => setViewAsEmployee(false)}>
+            <Pressable accessibilityRole="button" style={styles.switchBtn} onPress={() => setViewAsEmployee(false)}>
               <Ionicons name="shield-outline" size={16} color={theme.primary} />
               <Text style={styles.switchBtnText}>Dueño</Text>
             </Pressable>
@@ -199,7 +199,7 @@ export default function FicharScreen() {
           {EVENTS.map((ev) => {
             const active = desiredEvent === ev.id;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={ev.id}
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => setDesiredEvent(ev.id)}
@@ -228,7 +228,7 @@ export default function FicharScreen() {
               <Text style={styles.permissionText}>
                 Solo la usamos para leer el código QR de asistencia. Nunca grabamos audio.
               </Text>
-              <Pressable style={styles.permBtn} onPress={requestPermission}>
+              <Pressable accessibilityRole="button" style={styles.permBtn} onPress={requestPermission}>
                 <Text style={styles.permBtnText}>Permitir cámara</Text>
               </Pressable>
             </View>
@@ -303,7 +303,7 @@ export default function FicharScreen() {
               onChangeText={setManualCode}
               autoCapitalize="none"
             />
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={styles.manualBtn}
               onPress={() => processQrCode(manualCode)}
               disabled={processing || !manualCode.trim()}
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   chipText: { color: theme.muted, fontWeight: "600", fontSize: 13 },
-  chipTextActive: { color: "#042f2e", fontWeight: "700" },
+  chipTextActive: { color: "#082f49", fontWeight: "700" },
   scannerBox: {
     height: 310,
     borderRadius: 20,
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 12,
   },
-  permBtnText: { color: "#042f2e", fontWeight: "700", fontSize: 14 },
+  permBtnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
   processingOverlay: {
     position: "absolute",
     top: 0,
@@ -429,6 +429,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     justifyContent: "center",
   },
-  manualBtnText: { color: "#042f2e", fontWeight: "700", fontSize: 13 },
+  manualBtnText: { color: "#082f49", fontWeight: "700", fontSize: 13 },
   offlineHint: { color: theme.warning, fontSize: 12, fontWeight: "600" },
 });

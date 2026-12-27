@@ -137,7 +137,7 @@ export default function PerfilScreen() {
             keyboardType="phone-pad"
           />
 
-          <Pressable style={styles.primaryBtn} onPress={saveProfile} disabled={saving}>
+          <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={saveProfile} disabled={saving}>
             <Text style={styles.primaryBtnText}>{saving ? "Guardando..." : "Guardar cambios"}</Text>
           </Pressable>
         </View>
@@ -173,7 +173,7 @@ export default function PerfilScreen() {
           <Text style={styles.muted}>
             • Acceso a tus datos: podés consultar todas tus horas, recibos y comprobantes desde la app.
           </Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.secondaryBtn, consentSaved && { borderColor: theme.success, borderWidth: 1 }]}
             onPress={acceptPrivacyConsent}
           >
@@ -183,11 +183,11 @@ export default function PerfilScreen() {
           </Pressable>
         </View>
 
-        <Pressable style={styles.secondaryBtn} onPress={() => signOut()}>
+        <Pressable accessibilityRole="button" style={styles.secondaryBtn} onPress={() => signOut()}>
           <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
         </Pressable>
 
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={styles.dangerBtn}
           onPress={() => {
             setDeleteWord("");
@@ -215,10 +215,10 @@ export default function PerfilScreen() {
               autoCapitalize="characters"
             />
             <View style={styles.modalActions}>
-              <Pressable style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
+              <Pressable accessibilityRole="button" style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
                 <Text style={styles.secondaryBtnText}>Cancelar</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.confirmDeleteBtn, { flex: 1 }]}
                 onPress={handleDeleteAccount}
                 disabled={deleting || deleteWord.trim().toUpperCase() !== "ELIMINAR"}
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 6,
   },
-  primaryBtnText: { color: "#042f2e", fontWeight: "700", fontSize: 15 },
+  primaryBtnText: { color: "#082f49", fontWeight: "700", fontSize: 15 },
   secondaryBtn: {
     backgroundColor: theme.surface,
     borderRadius: 12,

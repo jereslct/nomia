@@ -204,7 +204,7 @@ export default function LocalesScreen() {
 
         <View style={styles.tabRow}>
           {tabs.map((t) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={t.id}
               style={[styles.tab, section === t.id && styles.tabActive]}
               onPress={() => setSection(t.id)}
@@ -229,7 +229,7 @@ export default function LocalesScreen() {
                 value={newLocName}
                 onChangeText={setNewLocName}
               />
-              <Pressable style={styles.btn} onPress={createBranch}>
+              <Pressable accessibilityRole="button" style={styles.btn} onPress={createBranch}>
                 <Text style={styles.btnText}>Agregar sucursal</Text>
               </Pressable>
             </View>
@@ -244,10 +244,10 @@ export default function LocalesScreen() {
                     : "QR Dinámico Rotativo"}
                 </Text>
                 <View style={styles.actionRow}>
-                  <Pressable style={styles.smallBtn} onPress={() => toggleMode(loc)}>
+                  <Pressable accessibilityRole="button" style={styles.smallBtn} onPress={() => toggleMode(loc)}>
                     <Text style={styles.smallBtnText}>Cambiar modo</Text>
                   </Pressable>
-                  <Pressable style={styles.smallBtn} onPress={() => saveBranchGps(loc)}>
+                  <Pressable accessibilityRole="button" style={styles.smallBtn} onPress={() => saveBranchGps(loc)}>
                     <Text style={styles.smallBtnText}>Fijar GPS aquí</Text>
                   </Pressable>
                 </View>
@@ -302,11 +302,11 @@ export default function LocalesScreen() {
               </View>
             </View>
 
-            <Pressable style={styles.secondaryBtn} onPress={() => signOut()}>
+            <Pressable accessibilityRole="button" style={styles.secondaryBtn} onPress={() => signOut()}>
               <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={styles.dangerBtn}
               onPress={() => {
                 setDeleteWord("");
@@ -336,10 +336,10 @@ export default function LocalesScreen() {
               autoCapitalize="characters"
             />
             <View style={styles.actionRow}>
-              <Pressable style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
+              <Pressable accessibilityRole="button" style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
                 <Text style={styles.secondaryBtnText}>Cancelar</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.confirmDeleteBtn, { flex: 1 }]}
                 onPress={handleDeleteAccount}
                 disabled={deleting || deleteWord.trim().toUpperCase() !== "ELIMINAR"}
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   },
   tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: "#042f2e", fontWeight: "700" },
+  tabTextActive: { color: "#082f49", fontWeight: "700" },
   list: { gap: 10 },
   card: {
     backgroundColor: theme.card,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center",
   },
-  btnText: { color: "#042f2e", fontWeight: "700", fontSize: 14 },
+  btnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
   actionRow: { flexDirection: "row", gap: 8 },
   smallBtn: {
     backgroundColor: theme.surface,

@@ -288,7 +288,7 @@ const Dashboard = () => {
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center lg:hidden">
               <QrCode className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
@@ -443,105 +443,105 @@ const Dashboard = () => {
         )}
 
         {/* Quick Actions - Full Width */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:hidden">
           {isAdmin ? (
             <>
               <Link to={ROUTES.ADMIN_QR}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <QrCode className="w-7 h-7 text-primary-foreground" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+                      <QrCode className="w-5 h-5 text-primary-foreground" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Generar QR</h3>
-                      <p className="text-sm text-muted-foreground">Mostrar código para escanear</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Mostrar código para escanear</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.ADMIN_EMPLEADOS}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Users className="w-7 h-7 text-accent" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                      <Users className="w-5 h-5 text-accent" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Empleados</h3>
-                      <p className="text-sm text-muted-foreground">Altas, faltas, legajos y más</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Altas, faltas, legajos y más</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.ADMIN_UBICACIONES}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-success/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <MapPin className="w-7 h-7 text-success" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                      <MapPin className="w-5 h-5 text-success" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Ubicaciones</h3>
-                      <p className="text-sm text-muted-foreground">Gestionar sedes</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Gestionar sedes</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.ADMIN}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-destructive/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
                       <span className="w-4 h-4 rounded-full bg-destructive animate-pulse" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Administración</h3>
-                      <p className="text-sm text-muted-foreground">Monitor en vivo</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Monitor en vivo</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.ADMIN_REPORTES}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <BarChart3 className="w-7 h-7 text-primary" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <BarChart3 className="w-5 h-5 text-primary" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Reportes</h3>
-                      <p className="text-sm text-muted-foreground">Estadísticas y reportes</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Estadísticas y reportes</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.ADMIN} state={{ openManualRegister: true }}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-warning/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <ClipboardList className="w-7 h-7 text-warning" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
+                      <ClipboardList className="w-5 h-5 text-warning" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Registro Manual</h3>
-                      <p className="text-sm text-muted-foreground">Fichar asistencia manualmente</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Fichar asistencia manualmente</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               {!isNativeMobileShell() && (
                 <Link to={ROUTES.ADMIN_SUSCRIPCION}>
                   <Card className="glass-card hover-lift cursor-pointer group h-full">
-                    <CardContent className="p-6 flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <CreditCard className="w-7 h-7 text-primary" />
+                    <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <CreditCard className="w-5 h-5 text-primary" />
                       </div>
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <h3 className="font-semibold">Plan y Suscripción</h3>
-                        <p className="text-sm text-muted-foreground">Mercado Pago y Botón de Baja</p>
+                        <p className="hidden sm:block text-sm text-muted-foreground">Mercado Pago y Botón de Baja</p>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                      <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                     </CardContent>
                   </Card>
                 </Link>
@@ -551,85 +551,85 @@ const Dashboard = () => {
             <>
               <Link to={ROUTES.ESCANEAR}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center group-hover:scale-110 transition-transform animate-pulse-glow">
-                      <ScanLine className="w-7 h-7 text-primary-foreground" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center animate-pulse-glow">
+                      <ScanLine className="w-5 h-5 text-primary-foreground" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Escanear QR</h3>
-                      <p className="text-sm text-muted-foreground">Marcar entrada o salida</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Marcar entrada o salida</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.HISTORIAL}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <History className="w-7 h-7 text-accent" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                      <History className="w-5 h-5 text-accent" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Historial</h3>
-                      <p className="text-sm text-muted-foreground">Ver mis registros</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Ver mis registros</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.AUSENCIAS}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-destructive/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <AlertTriangle className="w-7 h-7 text-destructive" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+                      <AlertTriangle className="w-5 h-5 text-destructive" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Mis Faltas</h3>
-                      <p className="text-sm text-muted-foreground">Ver y justificar ausencias</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Ver y justificar ausencias</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.PERFIL_DOCUMENTOS}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <FolderOpen className="w-7 h-7 text-primary" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <FolderOpen className="w-5 h-5 text-primary" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Mi Legajo</h3>
-                      <p className="text-sm text-muted-foreground">Documentos personales</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Documentos personales</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.RECIBOS}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-success/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Receipt className="w-7 h-7 text-success" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                      <Receipt className="w-5 h-5 text-success" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Mis Recibos</h3>
-                      <p className="text-sm text-muted-foreground">Recibos de sueldo</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Recibos de sueldo</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>
               <Link to={ROUTES.VACACIONES}>
                 <Card className="glass-card hover-lift cursor-pointer group h-full">
-                  <CardContent className="p-6 flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Palmtree className="w-7 h-7 text-primary" />
+                  <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <Palmtree className="w-5 h-5 text-primary" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="font-semibold">Vacaciones</h3>
-                      <p className="text-sm text-muted-foreground">Solicitar y ver estado</p>
+                      <p className="hidden sm:block text-sm text-muted-foreground">Solicitar y ver estado</p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="hidden sm:block w-5 h-5 shrink-0 text-muted-foreground" />
                   </CardContent>
                 </Card>
               </Link>

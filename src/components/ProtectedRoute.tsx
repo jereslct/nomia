@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
+import { AppShell } from "@/components/AppShell";
 import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
@@ -46,5 +47,5 @@ export const ProtectedRoute = ({
     );
   }
 
-  return <>{children}</>;
+  return <AppShell isAdmin={isAdmin}>{children}</AppShell>;
 };

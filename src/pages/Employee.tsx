@@ -156,7 +156,7 @@ const Employee = () => {
     <Seo title="Mi panel — Nomia" description="Tu panel de empleado: fichaje, historial y novedades." path="/empleado" noindex />
       <header className="bg-background/80 backdrop-blur-lg border-b border-border safe-area-inset">
         <div className="px-4 h-14 flex items-center justify-between">
-          <Link to={ROUTES.PANEL}>
+          <Link to={ROUTES.PANEL} className="lg:hidden">
             <Button variant="ghost" size="icon" className="w-9 h-9" aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
             </Button>

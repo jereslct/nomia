@@ -1046,7 +1046,7 @@ const fetchRecords = async (orgIds: string[]) => {
 
             {/* Charts */}
             <Tabs defaultValue="daily" className="space-y-4">
-              <TabsList>
+              <TabsList className="max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="daily">
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Asistencia diaria

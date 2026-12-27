@@ -77,6 +77,15 @@ const ScanQR = () => {
               ))}
             </div>
 
+            <p role="status" className="sr-only">
+              {scanner.status === "success"
+                ? scanner.verificationStatus === "flagged"
+                  ? "Fichaje registrado. Queda para aprobación del encargado."
+                  : "Fichaje registrado."
+                : scanner.status === "error"
+                  ? scanner.errorMessage || "No se pudo fichar."
+                  : ""}
+            </p>
             <div className="relative aspect-square rounded-2xl overflow-hidden bg-foreground/5">
               {scanner.status === "idle" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">

@@ -141,7 +141,7 @@ export default function LiquidacionScreen() {
         </View>
 
         <Pressable accessibilityRole="button" style={styles.shareBtn} onPress={shareCsv} disabled={rows.length === 0}>
-          <Ionicons name="share-outline" size={18} color="#082f49" />
+          <Ionicons name="share-outline" size={18} color={theme.onPrimary} />
           <Text style={styles.shareBtnText}>Compartir resumen CSV al contador</Text>
         </Pressable>
 
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  shareBtnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
+  shareBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   card: {
     backgroundColor: theme.card,
     borderRadius: 14,

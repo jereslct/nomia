@@ -70,7 +70,7 @@ function AppGate() {
             Confirmá tu identidad para ingresar rápido y fichar en segundos.
           </Text>
           <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={() => unlockWithBiometrics()}>
-            <Ionicons name="lock-open-outline" size={18} color="#082f49" />
+            <Ionicons name="lock-open-outline" size={18} color={theme.onPrimary} />
             <Text style={styles.primaryBtnText}>Desbloquear con biometría</Text>
           </Pressable>
           <Pressable accessibilityRole="button" style={styles.ghostBtn} onPress={() => signOut()}>
@@ -105,7 +105,7 @@ function AppGate() {
             <Ionicons
               name={syncingOffline ? "sync-outline" : "cloud-offline-outline"}
               size={16}
-              color="#fef3c7"
+              color={theme.warning}
             />
             <Text style={styles.bannerText}>
               {syncingOffline
@@ -129,7 +129,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <AppGate />
       </AuthProvider>
     </SafeAreaProvider>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  primaryBtnText: { color: "#082f49", fontWeight: "700", fontSize: 15 },
+  primaryBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 15 },
   secondaryBtn: {
     marginTop: 8,
     width: "100%",
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   secondaryBtnText: { color: theme.text, fontWeight: "600", fontSize: 15 },
   ghostBtn: { paddingVertical: 8 },
   ghostBtnText: { color: theme.muted, fontSize: 14 },
-  bannerWrap: { backgroundColor: "#78350f" },
+  bannerWrap: { backgroundColor: theme.warningSoft },
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: "#78350f",
+    backgroundColor: theme.warningSoft,
   },
-  bannerText: { color: "#fef3c7", fontSize: 12, fontWeight: "600" },
+  bannerText: { color: theme.warning, fontSize: 12, fontWeight: "600" },
 });

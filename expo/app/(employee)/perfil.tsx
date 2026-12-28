@@ -156,7 +156,10 @@ export default function PerfilScreen() {
               value={bioOn}
               onValueChange={toggleBiometric}
               disabled={!bioAvailable}
-              trackColor={{ false: theme.surface, true: theme.primary }}
+              trackColor={{ false: theme.inputBorder, true: theme.primary }}
+              thumbColor={theme.card}
+              // react-native-web pinta el pulgar verde azulado si no se indica.
+              {...({ activeThumbColor: theme.card } as object)}
             />
           </View>
         </View>
@@ -251,9 +254,11 @@ const styles = StyleSheet.create({
   readonly: { color: theme.text, fontSize: 14, opacity: 0.8 },
   muted: { color: theme.muted, fontSize: 13, lineHeight: 18 },
   input: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -266,7 +271,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 6,
   },
-  primaryBtnText: { color: "#082f49", fontWeight: "700", fontSize: 15 },
+  primaryBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 15 },
   secondaryBtn: {
     backgroundColor: theme.surface,
     borderRadius: 12,
@@ -288,7 +293,7 @@ const styles = StyleSheet.create({
   dangerBtnText: { color: theme.danger, fontWeight: "700", fontSize: 14 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.72)",
+    backgroundColor: theme.overlay,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
@@ -306,10 +311,10 @@ const styles = StyleSheet.create({
   modalTitle: { color: theme.danger, fontSize: 18, fontWeight: "800" },
   modalActions: { flexDirection: "row", gap: 10 },
   confirmDeleteBtn: {
-    backgroundColor: theme.danger,
+    backgroundColor: theme.dangerSolid,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: "center",
   },
-  confirmDeleteText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+  confirmDeleteText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
 });

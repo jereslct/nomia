@@ -1,73 +1,10 @@
 import { Seo } from "@/components/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarPicker } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import {
-  ArrowLeft,
-  ArrowUpDown,
-  BarChart3,
-  Building2,
-  Calendar,
-  CalendarIcon,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsUpDown,
-  Clock,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  Search,
-  TrendingUp,
-  Users,
-  AlertTriangle,
-  CheckCircle,
-  RefreshCw,
-} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft, Loader2, Search, Users, RefreshCw } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, PieChart, Pie, Cell } from "recharts";
 import { useAuth } from "@/hooks/useAuth";
 import { useScheduleConfig } from "@/hooks/useScheduleConfig";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,11 +22,7 @@ import {
   exportMultiSheetExcel,
   buildTimestamp,
 } from "@/lib/exportUtils";
-import {
-  calculateEmployeeLaborSummary,
-  formatMinutesToHours,
-  type LaborAttendanceRecord,
-} from "@/lib/laborEngineAr";
+import { calculateEmployeeLaborSummary, type LaborAttendanceRecord } from "@/lib/laborEngineAr";
 import {
   KIT_EQUIPO_WHATSAPP_TEMPLATE,
   exportBejermanExcel,
@@ -98,7 +31,6 @@ import {
   type NamedLaborSummary,
 } from "@/lib/laborDocumentGenerators";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Printer, Scale } from "lucide-react";
 import {
   startOfWeek,
   endOfWeek,
@@ -111,123 +43,12 @@ import {
   endOfDay,
 } from "date-fns";
 import { es } from "date-fns/locale";
-
-interface AttendanceRecord {
-  id: string;
-  user_id: string;
-  record_type: string;
-  recorded_at: string;
-  location_id: string;
-}
-
-interface LocationInfo {
-  id: string;
-  name: string;
-}
-
-interface ProfileInfo {
-  user_id: string;
-  full_name: string;
-}
-
-interface OrgInfo {
-  id: string;
-  name: string;
-}
-
-type PeriodType = "this_week" | "this_month" | "last_month" | "custom";
-
-interface EmployeeReport {
-  userId: string;
-  name: string;
-  totalDays: number;
-  onTimeDays: number;
-  lateDays: number;
-  totalHours: number;
-  totalMinutes: number;
-  punctualityPct: number;
-}
-
-interface DailyData {
-  date: string;
-  label: string;
-  entradas: number;
-  aTiempo: number;
-  tarde: number;
-}
-
-const PERIOD_OPTIONS: { value: PeriodType; label: string }[] = [
-  { value: "this_week", label: "Esta semana" },
-  { value: "this_month", label: "Este mes" },
-  { value: "last_month", label: "Mes anterior" },
-  { value: "custom", label: "Rango personalizado" },
-];
-
-const PIE_COLORS = ["hsl(var(--success))", "hsl(var(--warning))", "hsl(var(--muted))"];
-
-const chartConfig = {
-  aTiempo: { label: "A tiempo", color: "hsl(var(--success))" },
-  tarde: { label: "Tarde", color: "hsl(var(--warning))" },
-};
-
-const getActiveOrgIds = (orgs: OrgInfo[], filter: string): string[] => {
-  if (filter === "all") return orgs.map((o) => o.id);
-  return [filter];
-};
-
-interface EmployeeComboboxProps {
-  employees: { id: string; name: string }[];
-  value: string;
-  onValueChange: (value: string) => void;
-}
-
-const EmployeeCombobox = ({ employees, value, onValueChange }: EmployeeComboboxProps) => {
-  const [open, setOpen] = useState(false);
-  const selectedName = value === "all" ? "Todos" : employees.find((e) => e.id === value)?.name ?? "Todos";
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between font-normal"
-        >
-          <span className="truncate">{selectedName}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[220px] p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Buscar empleado..." />
-          <CommandList>
-            <CommandEmpty>Sin resultados</CommandEmpty>
-            <CommandGroup>
-              <CommandItem
-                value="all"
-                onSelect={() => { onValueChange("all"); setOpen(false); }}
-              >
-                <Check className={`mr-2 h-4 w-4 ${value === "all" ? "opacity-100" : "opacity-0"}`} />
-                Todos
-              </CommandItem>
-              {employees.map((e) => (
-                <CommandItem
-                  key={e.id}
-                  value={e.name}
-                  onSelect={() => { onValueChange(e.id); setOpen(false); }}
-                >
-                  <Check className={`mr-2 h-4 w-4 ${value === e.id ? "opacity-100" : "opacity-0"}`} />
-                  {e.name}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-};
+import { EmployeeReportTable } from "./admin-reports/EmployeeReportTable";
+import { ExportMenu } from "./admin-reports/ExportMenu";
+import { GlobalStats } from "./admin-reports/GlobalStats";
+import { ReportFilters } from "./admin-reports/ReportFilters";
+import { ReportTabs } from "./admin-reports/ReportTabs";
+import { PERIOD_OPTIONS, getActiveOrgIds, type AttendanceRecord, type DailyData, type EmployeeReport, type LocationInfo, type OrgInfo, type PeriodType, type ProfileInfo } from "./admin-reports/shared";
 
 const AdminReports = () => {
   const navigate = useNavigate();
@@ -798,55 +619,19 @@ const fetchRecords = async (orgIds: string[]) => {
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={handleRefresh} disabled={loadingData} aria-label="Actualizar datos">
               <RefreshCw className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`} />
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={filteredRecords.length === 0}>
-                  <Download className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Exportar</span>
-                  <ChevronDown className="w-3.5 h-3.5 ml-1.5 hidden sm:inline" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>Resumen por empleado</DropdownMenuLabel>
-                <DropdownMenuItem onClick={handleExportSummaryCSV} disabled={employeeReports.length === 0}>
-                  <FileText className="w-4 h-4 mr-2" />
-                  Resumen CSV
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportSummaryExcel} disabled={employeeReports.length === 0}>
-                  <FileSpreadsheet className="w-4 h-4 mr-2" />
-                  Resumen Excel
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Registros detallados</DropdownMenuLabel>
-                <DropdownMenuItem onClick={handleExportDetailCSV}>
-                  <FileText className="w-4 h-4 mr-2" />
-                  Detalle CSV
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportDetailExcel}>
-                  <FileSpreadsheet className="w-4 h-4 mr-2" />
-                  Detalle Excel
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleExportCompleteExcel}>
-                  <FileSpreadsheet className="w-4 h-4 mr-2" />
-                  Reporte completo (Excel)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>Liquidación Laboral AR</DropdownMenuLabel>
-                <DropdownMenuItem onClick={handleExportBejerman} disabled={lctSummaries.length === 0}>
-                  <Scale className="w-4 h-4 mr-2" />
-                  Excel Contable (Bejerman)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handlePrintMonthlyPdf} disabled={lctSummaries.length === 0}>
-                  <Printer className="w-4 h-4 mr-2" />
-                  PDF mensual firmable
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handlePrintCircular}>
-                  <FileText className="w-4 h-4 mr-2" />
-                  Circular Art. 71 LCT
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ExportMenu
+              filteredRecords={filteredRecords}
+              employeeReports={employeeReports}
+              lctSummaries={lctSummaries}
+              handleExportSummaryCSV={handleExportSummaryCSV}
+              handleExportSummaryExcel={handleExportSummaryExcel}
+              handleExportDetailCSV={handleExportDetailCSV}
+              handleExportDetailExcel={handleExportDetailExcel}
+              handleExportCompleteExcel={handleExportCompleteExcel}
+              handleExportBejerman={handleExportBejerman}
+              handlePrintMonthlyPdf={handlePrintMonthlyPdf}
+              handlePrintCircular={handlePrintCircular}
+            />
           </div>
         </div>
       </header>
@@ -865,119 +650,20 @@ const fetchRecords = async (orgIds: string[]) => {
           </Card>
         ) : (
         <>
-        {/* Filters */}
-        <Card className="glass-card">
-          <CardContent className="p-4">
-            <div className="flex flex-wrap gap-4 items-end">
-              <div className="space-y-1.5 min-w-[160px]">
-                <label className="text-sm font-medium text-muted-foreground">Período</label>
-                <Select value={period} onValueChange={(v) => setPeriod(v as PeriodType)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PERIOD_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {period === "custom" && (
-                <>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-muted-foreground">Desde</label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn("w-[160px] justify-start text-left font-normal", !customStart && "text-muted-foreground")}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {customStart ? format(customStart, "dd/MM/yyyy") : <span>Elegir fecha</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <CalendarPicker
-                          mode="single"
-                          selected={customStart}
-                          onSelect={setCustomStart}
-                          locale={es}
-                          initialFocus
-                          className="p-3 pointer-events-auto"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-muted-foreground">Hasta</label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn("w-[160px] justify-start text-left font-normal", !customEnd && "text-muted-foreground")}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {customEnd ? format(customEnd, "dd/MM/yyyy") : <span>Elegir fecha</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <CalendarPicker
-                          mode="single"
-                          selected={customEnd}
-                          onSelect={setCustomEnd}
-                          locale={es}
-                          initialFocus
-                          className="p-3 pointer-events-auto"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </>
-              )}
-
-              {organizations.length > 1 && (
-                <div className="space-y-1.5 min-w-[180px]">
-                  <label className="text-sm font-medium text-muted-foreground">Organización</label>
-                  <Select value={orgFilter} onValueChange={setOrgFilter}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">
-                        <div className="flex items-center gap-2">
-                          <Building2 className="w-3.5 h-3.5" />
-                          Todas
-                        </div>
-                      </SelectItem>
-                      {organizations.map((o) => (
-                        <SelectItem key={o.id} value={o.id}>
-                          <div className="flex items-center gap-2">
-                            <Building2 className="w-3.5 h-3.5" />
-                            {o.name}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-{uniqueEmployees.length > 0 && (
-                <div className="space-y-1.5 min-w-[200px]">
-                  <label className="text-sm font-medium text-muted-foreground">Empleado</label>
-                  <EmployeeCombobox
-                    employees={uniqueEmployees}
-                    value={employeeFilter}
-                    onValueChange={setEmployeeFilter}
-                  />
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <ReportFilters
+          period={period}
+          setPeriod={setPeriod}
+          customStart={customStart}
+          setCustomStart={setCustomStart}
+          customEnd={customEnd}
+          setCustomEnd={setCustomEnd}
+          organizations={organizations}
+          orgFilter={orgFilter}
+          setOrgFilter={setOrgFilter}
+          uniqueEmployees={uniqueEmployees}
+          employeeFilter={employeeFilter}
+          setEmployeeFilter={setEmployeeFilter}
+        />
 
         {loadingData ? (
           <div className="flex items-center justify-center py-20">
@@ -985,448 +671,36 @@ const fetchRecords = async (orgIds: string[]) => {
           </div>
         ) : (
           <>
-            {/* Stats Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <Users className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{globalStats.totalEmployees}</p>
-                      <p className="text-xs text-muted-foreground">Empleados</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            <GlobalStats
+              globalStats={globalStats}
+            />
 
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
-                      <CheckCircle className="w-5 h-5 text-success" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{globalStats.punctualityPct}%</p>
-                      <p className="text-xs text-muted-foreground">Puntualidad</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            <ReportTabs
+              dailyChartData={dailyChartData}
+              pieData={pieData}
+              globalStats={globalStats}
+              lctSummaries={lctSummaries}
+              lctTotals={lctTotals}
+              handleExportBejerman={handleExportBejerman}
+              handlePrintMonthlyPdf={handlePrintMonthlyPdf}
+              handlePrintCircular={handlePrintCircular}
+              handleCopyWhatsAppKit={handleCopyWhatsAppKit}
+            />
 
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                      <Clock className="w-5 h-5 text-accent" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{globalStats.avgHoursPerDay}h</p>
-                      <p className="text-xs text-muted-foreground">Prom. horas/día</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
-                      <AlertTriangle className="w-5 h-5 text-warning" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{globalStats.totalLate}</p>
-                      <p className="text-xs text-muted-foreground">Tardanzas</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Charts */}
-            <Tabs defaultValue="daily" className="space-y-4">
-              <TabsList className="max-w-full justify-start overflow-x-auto">
-                <TabsTrigger value="daily">
-                  <BarChart3 className="w-4 h-4 mr-2" />
-                  Asistencia diaria
-                </TabsTrigger>
-                <TabsTrigger value="punctuality">
-                  <TrendingUp className="w-4 h-4 mr-2" />
-                  Puntualidad
-                </TabsTrigger>
-                <TabsTrigger value="lct">
-                  <Scale className="w-4 h-4 mr-2" />
-                  Liquidación LCT
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="daily">
-                <Card className="glass-card">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Calendar className="w-5 h-5 text-primary" />
-                      Entradas por día
-                    </CardTitle>
-                    <CardDescription>Registros de entrada a tiempo vs. tarde</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {dailyChartData.length === 0 ? (
-                      <div className="text-center py-12 text-muted-foreground">
-                        <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                        <p>No hay datos para el período seleccionado</p>
-                      </div>
-                    ) : (
-                      <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                        <BarChart data={dailyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                          <XAxis dataKey="label" className="text-xs" tick={{ fontSize: 11 }} />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Bar dataKey="aTiempo" stackId="a" fill="var(--color-aTiempo)" radius={[0, 0, 0, 0]} />
-                          <Bar dataKey="tarde" stackId="a" fill="var(--color-tarde)" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ChartContainer>
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="punctuality">
-                <Card className="glass-card">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <TrendingUp className="w-5 h-5 text-primary" />
-                      Distribución de puntualidad
-                    </CardTitle>
-                    <CardDescription>Porcentaje de llegadas a tiempo vs. tarde</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {pieData.length === 0 ? (
-                      <div className="text-center py-12 text-muted-foreground">
-                        <TrendingUp className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                        <p>No hay datos para el período seleccionado</p>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col md:flex-row items-center gap-8">
-                        <ChartContainer config={chartConfig} className="h-[250px] w-full max-w-[300px]">
-                          <PieChart>
-                            <Pie
-                              data={pieData}
-                              cx="50%"
-                              cy="50%"
-                              innerRadius={60}
-                              outerRadius={100}
-                              dataKey="value"
-                              strokeWidth={2}
-                            >
-                              {pieData.map((_entry, index) => (
-                                <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <ChartTooltip content={<ChartTooltipContent />} />
-                          </PieChart>
-                        </ChartContainer>
-                        <div className="space-y-4 flex-1 w-full">
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between text-sm">
-                              <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 rounded-sm" style={{ background: PIE_COLORS[0] }} />
-                                <span>A tiempo</span>
-                              </div>
-                              <span className="font-mono font-semibold">{globalStats.totalOnTime}</span>
-                            </div>
-                            <Progress value={globalStats.punctualityPct} className="h-2" />
-                          </div>
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between text-sm">
-                              <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 rounded-sm" style={{ background: PIE_COLORS[1] }} />
-                                <span>Tarde</span>
-                              </div>
-                              <span className="font-mono font-semibold">{globalStats.totalLate}</span>
-                            </div>
-                            <Progress value={100 - globalStats.punctualityPct} className="h-2 [&>div]:bg-warning" />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="lct">
-                <Card className="glass-card">
-                  <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        <Scale className="w-5 h-5 text-primary" />
-                        Pre-liquidación Laboral Argentina (Ley 11.544 y LCT)
-                      </CardTitle>
-                      <CardDescription>
-                        Cálculo automático de normales (8h/48h), extras 50%, extras 100% (sáb post-13h/dom/feriados AR), nocturnas y descanso 12h
-                      </CardDescription>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={handleExportBejerman} disabled={lctSummaries.length === 0}>
-                        <FileSpreadsheet className="w-4 h-4 mr-1.5" />
-                        Excel Bejerman
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handlePrintMonthlyPdf} disabled={lctSummaries.length === 0}>
-                        <Printer className="w-4 h-4 mr-1.5" />
-                        PDF firmable
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handlePrintCircular}>
-                        <FileText className="w-4 h-4 mr-1.5" />
-                        Circular Art. 71
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handleCopyWhatsAppKit}>
-                        <Copy className="w-4 h-4 mr-1.5" />
-                        Kit WhatsApp
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                      <div className="p-3 rounded-xl bg-muted/50">
-                        <p className="text-xs text-muted-foreground">Normales</p>
-                        <p className="font-mono font-bold">{formatMinutesToHours(lctTotals.regular)}</p>
-                      </div>
-                      <div className="p-3 rounded-xl bg-warning/10">
-                        <p className="text-xs text-muted-foreground">Extras 50%</p>
-                        <p className="font-mono font-bold text-warning">{formatMinutesToHours(lctTotals.ot50)}</p>
-                      </div>
-                      <div className="p-3 rounded-xl bg-primary/10">
-                        <p className="text-xs text-muted-foreground">Extras 100%</p>
-                        <p className="font-mono font-bold text-primary">{formatMinutesToHours(lctTotals.ot100)}</p>
-                      </div>
-                      <div className="p-3 rounded-xl bg-muted/50">
-                        <p className="text-xs text-muted-foreground">Nocturnas</p>
-                        <p className="font-mono font-bold">{formatMinutesToHours(lctTotals.night)}</p>
-                      </div>
-                      <div className={`p-3 rounded-xl ${lctTotals.restAlerts > 0 ? "bg-destructive/10" : "bg-success/10"}`}>
-                        <p className="text-xs text-muted-foreground">Alertas &lt;12h</p>
-                        <p className={`font-mono font-bold ${lctTotals.restAlerts > 0 ? "text-destructive" : "text-success"}`}>
-                          {lctTotals.restAlerts}
-                        </p>
-                      </div>
-                    </div>
-
-                    {lctSummaries.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-8">
-                        No hay registros cerrados en este período para liquidar.
-                      </p>
-                    ) : (
-                      <div className="rounded-lg border border-border overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow className="bg-muted/50">
-                              <TableHead>Empleado</TableHead>
-                              <TableHead className="text-right">Normales</TableHead>
-                              <TableHead className="text-right">Extras 50%</TableHead>
-                              <TableHead className="text-right">Extras 100%</TableHead>
-                              <TableHead className="text-right">Nocturnas</TableHead>
-                              <TableHead className="text-center">Descanso &lt;12h</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {lctSummaries.map((item) => (
-                              <TableRow key={item.summary.userId}>
-                                <TableCell className="font-medium">{item.fullName}</TableCell>
-                                <TableCell className="text-right font-mono">{formatMinutesToHours(item.summary.regularMinutes)}</TableCell>
-                                <TableCell className="text-right font-mono text-warning">{formatMinutesToHours(item.summary.overtime50Minutes)}</TableCell>
-                                <TableCell className="text-right font-mono text-primary">{formatMinutesToHours(item.summary.overtime100Minutes)}</TableCell>
-                                <TableCell className="text-right font-mono">{formatMinutesToHours(item.summary.nightMinutes)}</TableCell>
-                                <TableCell className="text-center">
-                                  {item.summary.restViolations.length > 0 ? (
-                                    <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30">
-                                      {item.summary.restViolations.length} alerta(s)
-                                    </Badge>
-                                  ) : (
-                                    <span className="text-xs text-success">OK</span>
-                                  )}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
-
-            {/* Employee Table */}
-            <Card className="glass-card">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-primary" />
-                  Reporte por empleado
-                </CardTitle>
-                <CardDescription>
-                  {sortedEmployeeReports.length} empleado(s) — Click en columnas para ordenar
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Table Filters */}
-                <div className="flex flex-wrap gap-3 items-end">
-                  <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Buscar empleado..."
-                      value={tableSearch}
-                      onChange={(e) => setTableSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
-                  <div className="min-w-[160px]">
-                    <Select value={punctualityFilter} onValueChange={(v) => setPunctualityFilter(v as typeof punctualityFilter)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Puntualidad" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todas</SelectItem>
-                        <SelectItem value="high">
-                          <span className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-success" />
-                            Alta (≥80%)
-                          </span>
-                        </SelectItem>
-                        <SelectItem value="medium">
-                          <span className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-warning" />
-                            Media (50-79%)
-                          </span>
-                        </SelectItem>
-                        <SelectItem value="low">
-                          <span className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-destructive" />
-                            Baja (&lt;50%)
-                          </span>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {sortedEmployeeReports.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
-                    <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p>{employeeReports.length === 0 ? "No hay registros para el período seleccionado" : "Sin resultados para los filtros aplicados"}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/50">
-                          <TableHead className="font-semibold cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("name")}>
-                            <span className="flex items-center gap-1">
-                              Empleado
-                              <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
-                            </span>
-                          </TableHead>
-                          <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("totalDays")}>
-                            <span className="flex items-center gap-1 justify-center">
-                              Días
-                              <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
-                            </span>
-                          </TableHead>
-                          <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("onTimeDays")}>
-                            <span className="flex items-center gap-1 justify-center">
-                              A tiempo
-                              <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
-                            </span>
-                          </TableHead>
-                          <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("lateDays")}>
-                            <span className="flex items-center gap-1 justify-center">
-                              Tarde
-                              <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
-                            </span>
-                          </TableHead>
-                          <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("punctualityPct")}>
-                            <span className="flex items-center gap-1 justify-center">
-                              Puntualidad
-                              <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
-                            </span>
-                          </TableHead>
-                          <TableHead className="font-semibold text-right cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("totalHours")}>
-                            <span className="flex items-center gap-1 justify-end">
-                              Horas
-                              <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
-                            </span>
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {paginatedReports.map((emp) => (
-                          <TableRow key={emp.userId} className="hover:bg-muted/30">
-                            <TableCell className="font-medium">{emp.name}</TableCell>
-                            <TableCell className="text-center">{emp.totalDays}</TableCell>
-                            <TableCell className="text-center">
-                              <Badge variant="outline" className="bg-success/10 text-success border-success/30">
-                                {emp.onTimeDays}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {emp.lateDays > 0 ? (
-                                <Badge variant="outline" className="bg-warning/10 text-warning border-warning/30">
-                                  {emp.lateDays}
-                                </Badge>
-                              ) : (
-                                <span className="text-muted-foreground">0</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="flex items-center gap-2 justify-center">
-                                <Progress
-                                  value={emp.punctualityPct}
-                                  className="h-2 w-16"
-                                />
-                                <span className="text-xs font-mono w-8">{emp.punctualityPct}%</span>
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-right font-mono">
-                              {emp.totalHours}h {emp.totalMinutes}m
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  {tableTotalPages > 1 && (
-                    <div className="flex items-center justify-between pt-4">
-                      <p className="text-sm text-muted-foreground">
-                        {`Mostrando ${(tableCurrentPage - 1) * TABLE_PAGE_SIZE + 1}-${Math.min(tableCurrentPage * TABLE_PAGE_SIZE, sortedEmployeeReports.length)} de ${sortedEmployeeReports.length}`}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setTableCurrentPage((p) => Math.max(1, p - 1))}
-                          disabled={tableCurrentPage === 1}
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </Button>
-                        <span className="text-sm font-medium px-2">
-                          {`${tableCurrentPage} / ${tableTotalPages}`}
-                        </span>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setTableCurrentPage((p) => Math.min(tableTotalPages, p + 1))}
-                          disabled={tableCurrentPage === tableTotalPages}
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <EmployeeReportTable
+              sortedEmployeeReports={sortedEmployeeReports}
+              employeeReports={employeeReports}
+              paginatedReports={paginatedReports}
+              tableSearch={tableSearch}
+              setTableSearch={setTableSearch}
+              punctualityFilter={punctualityFilter}
+              setPunctualityFilter={setPunctualityFilter}
+              toggleSort={toggleSort}
+              tableTotalPages={tableTotalPages}
+              tableCurrentPage={tableCurrentPage}
+              setTableCurrentPage={setTableCurrentPage}
+              TABLE_PAGE_SIZE={TABLE_PAGE_SIZE}
+            />
           </>
         )}
         </>

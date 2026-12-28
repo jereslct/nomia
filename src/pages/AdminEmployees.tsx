@@ -1,4 +1,3 @@
-import { employeeSchema } from "@/lib/employeeValidation";
 import { Seo } from "@/components/Seo";
 import { EmployeesTabs } from "@/components/EmployeesTabs";
 import { useState, useEffect, useMemo } from "react";
@@ -46,64 +45,14 @@ import {
   resolveEmployeeSchedule,
   type ShiftSchedule,
 } from "@/lib/attendanceTime";
-import { z } from "zod";
-
-interface Organization {
-  id: string;
-  owner_id?: string;
-  name: string;
-  created_at: string;
-  member_count?: number;
-}
-
-interface OrganizationMember {
-  id: string;
-  user_id: string | null;
-  invited_email: string;
-  status: "pending" | "accepted" | "rejected";
-  created_at: string;
-  accepted_at: string | null;
-  organization_id?: string;
-  organization_name?: string;
-  profile?: {
-    full_name: string;
-    avatar_url: string | null;
-    phone_number: string | null;
-  } | null;
-  entryStatus?: "a_tiempo" | "tarde" | "ausente" | null;
-}
-
-const emailSchema = z.string().email("Correo electrónico inválido");
-const orgNameSchema = z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100);
-
-const getStatusText = (status: string) => {
-  switch (status) {
-    case "accepted":
-      return <span className="text-success font-medium">Aceptada</span>;
-    case "pending":
-      return <span className="text-warning font-medium">Pendiente</span>;
-    case "rejected":
-      return <span className="text-destructive font-medium">Rechazada</span>;
-    default:
-      return <span className="text-muted-foreground">Desconocida</span>;
-  }
-};
-
-const getEntryStatusBadge = (entryStatus: "a_tiempo" | "tarde" | "ausente" | null | undefined) => {
-  if (!entryStatus || entryStatus === "ausente") return <span className="text-muted-foreground/50">Sin registro</span>;
-  if (entryStatus === "a_tiempo") return <Badge className="bg-success text-success-foreground">A tiempo</Badge>;
-  if (entryStatus === "tarde") return <Badge className="bg-warning text-warning-foreground">Tarde</Badge>;
-  return <span className="text-muted-foreground/50">—</span>;
-};
-
-const getInitials = (name: string) => {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-};
+import { BulkInviteDialog } from "./admin-employees/BulkInviteDialog";
+import { CreateEmployeeDialog } from "./admin-employees/CreateEmployeeDialog";
+import { CreateOrgDialog } from "./admin-employees/CreateOrgDialog";
+import { InviteDialog } from "./admin-employees/InviteDialog";
+import { MemberStats } from "./admin-employees/MemberStats";
+import { MembersTable } from "./admin-employees/MembersTable";
+import { OrganizationPicker } from "./admin-employees/OrganizationPicker";
+import type { Organization, OrganizationMember } from "./admin-employees/shared";
 
 const AdminEmployees = () => {
   const navigate = useNavigate();
@@ -115,9 +64,6 @@ const AdminEmployees = () => {
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
   const [isLoadingOrgs, setIsLoadingOrgs] = useState(true);
   const [orgDialogOpen, setOrgDialogOpen] = useState(false);
-  const [newOrgName, setNewOrgName] = useState("");
-  const [isCreatingOrg, setIsCreatingOrg] = useState(false);
-  const [orgNameError, setOrgNameError] = useState("");
 
   // Members state
   const [members, setMembers] = useState<OrganizationMember[]>([]);
@@ -125,9 +71,6 @@ const AdminEmployees = () => {
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   const [isLoadingAllMembers, setIsLoadingAllMembers] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [isInviting, setIsInviting] = useState(false);
-  const [emailError, setEmailError] = useState("");
   const [showAllEmployees, setShowAllEmployees] = useState(false);
 
   // Search, filter & pagination
@@ -138,110 +81,8 @@ const AdminEmployees = () => {
 
   // Bulk operations
   const [selectedMemberIds, setSelectedMemberIds] = useState<Set<string>>(new Set());
-  const [bulkInviteDialogOpen, setBulkInviteDialogOpen] = useState(false);
-  const [bulkCsvText, setBulkCsvText] = useState("");
-  const [isBulkInviting, setIsBulkInviting] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isBulkReinviting, setIsBulkReinviting] = useState(false);
-
-  // Manual employee creation
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [createFullName, setCreateFullName] = useState("");
-  const [createEmail, setCreateEmail] = useState("");
-  const [createPassword, setCreatePassword] = useState("");
-  const [createOrgId, setCreateOrgId] = useState("");
-  const [createPhone, setCreatePhone] = useState("");
-  const [createRole, setCreateRole] = useState<"user" | "admin">("user");
-  const [createLocationId, setCreateLocationId] = useState("");
-  const [createShiftId, setCreateShiftId] = useState("");
-  const [createError, setCreateError] = useState("");
-  const [isCreatingEmployee, setIsCreatingEmployee] = useState(false);
-  const [createdSummary, setCreatedSummary] = useState<{ full_name: string; email: string; password: string } | null>(null);
-  const [orgLocations, setOrgLocations] = useState<{ id: string; name: string }[]>([]);
-  const [orgShifts, setOrgShifts] = useState<{ id: string; name: string }[]>([]);
-
-  useEffect(() => {
-    if (!createOrgId) {
-      setOrgLocations([]);
-      setOrgShifts([]);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const [{ data: locs }, { data: shifts }] = await Promise.all([
-        supabase.from("locations").select("id, name").eq("organization_id", createOrgId).eq("is_active", true).order("name"),
-        supabase.from("work_shifts").select("id, name").eq("organization_id", createOrgId).order("name"),
-      ]);
-      if (cancelled) return;
-      setOrgLocations(locs || []);
-      setOrgShifts(shifts || []);
-    })();
-    return () => { cancelled = true; };
-  }, [createOrgId]);
-
-  const generatePassword = () => {
-    const chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const bytes = new Uint32Array(12);
-    crypto.getRandomValues(bytes);
-    const pwd = Array.from(bytes, (b) => chars[b % chars.length]).join("");
-    setCreatePassword(pwd);
-  };
-
-  const openCreateDialog = () => {
-    setCreateFullName("");
-    setCreateEmail("");
-    setCreatePassword("");
-    setCreatePhone("");
-    setCreateRole("user");
-    setCreateLocationId("");
-    setCreateShiftId("");
-    setCreateError("");
-    setCreatedSummary(null);
-    setCreateOrgId(selectedOrg?.id || organizations[0]?.id || "");
-    setCreateDialogOpen(true);
-  };
-
-  const handleCreateEmployee = async () => {
-    setCreateError("");
-    const validated = employeeSchema.safeParse({
-      full_name:createFullName.trim(), email:createEmail.trim().toLowerCase(), password:createPassword,
-      organization_id:createOrgId, phone_number:createPhone.trim()||null, role:createRole,
-      location_id:createLocationId||null, shift_id:createShiftId||null,
-    });
-    if (!validated.success) { setCreateError(validated.error.issues[0]?.message || "Datos inválidos"); return; }
-
-    setIsCreatingEmployee(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("create-employee", {
-        body: validated.data,
-      });
-
-      const payload = data as { error?: string; success?: boolean } | null;
-      if (error || payload?.error) {
-        setCreateError(payload?.error || "No se pudo crear el empleado. Intentá de nuevo.");
-        return;
-      }
-
-      setCreatedSummary({
-        full_name: createFullName.trim(),
-        email: createEmail.trim().toLowerCase(),
-        password: createPassword,
-      });
-      toast({
-        title: "Empleado dado de alta",
-        description: `${createFullName.trim()} ya puede iniciar sesión.`,
-      });
-
-      fetchOrganizations();
-      if (selectedOrg?.id === createOrgId) fetchMembers(createOrgId);
-      if (showAllEmployees) fetchAllMembers();
-    } catch (err) {
-      console.error("Error creating employee:", err);
-      setCreateError("No se pudo crear el empleado. Intentá de nuevo.");
-    } finally {
-      setIsCreatingEmployee(false);
-    }
-  };
 
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
@@ -563,156 +404,6 @@ const AdminEmployees = () => {
     }
   };
 
-  const handleCreateOrg = async () => {
-    setOrgNameError("");
-    
-    try {
-      orgNameSchema.parse(newOrgName);
-    } catch {
-      setOrgNameError("El nombre debe tener entre 2 y 100 caracteres");
-      return;
-    }
-
-    if (!user) return;
-
-    setIsCreatingOrg(true);
-
-    try {
-      const { data: newOrg, error } = await supabase
-        .from("organizations")
-        .insert({
-          name: newOrgName.trim(),
-          owner_id: user.id,
-        })
-        .select("id, name, created_at, owner_id")
-        .single();
-
-      if (error) throw error;
-
-      const orgWithCount = { ...newOrg, member_count: 0 };
-      setOrganizations([orgWithCount, ...organizations]);
-      setSelectedOrg(orgWithCount);
-      setNewOrgName("");
-      setOrgDialogOpen(false);
-
-      toast({
-        title: "Organización creada",
-        description: `"${newOrg.name}" ha sido creada exitosamente.`,
-      });
-    } catch (error) {
-      console.error("Error creating organization:", error);
-      toast({
-        title: "Error",
-        description: "No se pudo crear la organización.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsCreatingOrg(false);
-    }
-  };
-
-  const handleInvite = async () => {
-    setEmailError("");
-    
-    try {
-      emailSchema.parse(inviteEmail);
-    } catch {
-      setEmailError("Ingresá un correo electrónico válido");
-      return;
-    }
-
-    if (!selectedOrg || !user) return;
-
-    setIsInviting(true);
-
-    try {
-      // Check if already invited
-      const { data: existing } = await supabase
-        .from("organization_members")
-        .select("id, status")
-        .eq("organization_id", selectedOrg.id)
-        .eq("invited_email", inviteEmail.toLowerCase())
-        .maybeSingle();
-
-      if (existing) {
-        toast({
-          title: "Usuario ya invitado",
-          description: existing.status === "accepted" 
-            ? "Este usuario ya es parte de esta organización."
-            : "Ya existe una invitación pendiente para este correo.",
-          variant: "destructive",
-        });
-        setIsInviting(false);
-        return;
-      }
-
-      // Check if user already exists in the system
-      const { data: existingProfile } = await supabase
-        .from("profiles")
-        .select("user_id")
-        .eq("email", inviteEmail.toLowerCase())
-        .maybeSingle();
-
-      // Create invitation
-      const { data: invitation, error } = await supabase
-        .from("organization_members")
-        .insert({
-          organization_id: selectedOrg.id,
-          invited_email: inviteEmail.toLowerCase(),
-          invited_by: user.id,
-          user_id: existingProfile?.user_id || null,
-          status: existingProfile ? "accepted" : "pending",
-          accepted_at: existingProfile ? new Date().toISOString() : null,
-        }).select("id").single();
-
-      if (error) throw error;
-
-      // Send invitation email for pending invitations
-      if (!existingProfile) {
-        try {
-          const appUrl = window.location.origin;
-          const { error: emailError } = await supabase.functions.invoke("send-invitation-email", {
-            body: { invitation_id: invitation.id },
-          });
-
-          if (emailError) {
-            console.error("Error sending invitation email:", emailError);
-            // Don't fail the invitation, just log the error
-          }
-        } catch (emailErr) {
-          console.error("Failed to send invitation email:", emailErr);
-        }
-      }
-
-      toast({
-        title: existingProfile ? "Empleado agregado" : "Invitación enviada",
-        description: existingProfile 
-          ? `${inviteEmail} ha sido agregado a "${selectedOrg.name}".`
-          : `Se envió un correo de invitación a ${inviteEmail}.`,
-      });
-
-      setInviteEmail("");
-      setInviteDialogOpen(false);
-      fetchMembers(selectedOrg.id);
-      
-      // Update member count
-      setOrganizations(orgs => 
-        orgs.map(o => o.id === selectedOrg.id 
-          ? { ...o, member_count: (o.member_count || 0) + 1 } 
-          : o
-        )
-      );
-    } catch (error) {
-      console.error("Error inviting:", error);
-      toast({
-        title: "Error",
-        description: "No se pudo enviar la invitación. Intentá de nuevo.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsInviting(false);
-    }
-  };
 
   const handleRemoveMember = async (memberId: string) => {
     if (!selectedOrg) return;
@@ -809,58 +500,6 @@ const AdminEmployees = () => {
     }
   };
 
-  const handleBulkInviteCSV = async () => {
-    if (!selectedOrg || !user) return;
-    const lines = bulkCsvText.split(/[\n,;]+/).map((l) => l.trim().toLowerCase()).filter(Boolean);
-    const validEmails = lines.filter((line) => {
-      try { emailSchema.parse(line); return true; } catch { return false; }
-    });
-    if (validEmails.length === 0) {
-      toast({ title: "Error", description: "No se encontraron correos válidos.", variant: "destructive" });
-      return;
-    }
-    setIsBulkInviting(true);
-    let successCount = 0;
-    let skipCount = 0;
-    for (const email of validEmails) {
-      const { data: existing } = await supabase
-        .from("organization_members")
-        .select("id")
-        .eq("organization_id", selectedOrg.id)
-        .eq("invited_email", email)
-        .maybeSingle();
-      if (existing) { skipCount++; continue; }
-      const { data: existingProfile } = await supabase
-        .from("profiles")
-        .select("user_id")
-        .eq("email", email)
-        .maybeSingle();
-      const { data: invitation, error } = await supabase.from("organization_members").insert({
-        organization_id: selectedOrg.id,
-        invited_email: email,
-        invited_by: user.id,
-        user_id: existingProfile?.user_id || null,
-        status: existingProfile ? "accepted" : "pending",
-        accepted_at: existingProfile ? new Date().toISOString() : null,
-      }).select("id").single();
-      if (!error) {
-        successCount++;
-        if (!existingProfile) {
-          try {
-            await supabase.functions.invoke("send-invitation-email", {
-              body: { invitation_id: invitation.id },
-            });
-          } catch { /* non-critical */ }
-        }
-      }
-    }
-    toast({ title: "Invitación masiva completada", description: `${successCount} invitados, ${skipCount} omitidos (ya existían).` });
-    setBulkCsvText("");
-    setBulkInviteDialogOpen(false);
-    setIsBulkInviting(false);
-    fetchMembers(selectedOrg.id);
-    fetchOrganizations();
-  };
 
   const handleBulkDelete = async () => {
     if (selectedMemberIds.size === 0) return;
@@ -973,293 +612,35 @@ const AdminEmployees = () => {
               <CardDescription>Seleccioná una organización para ver sus empleados</CardDescription>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-            <Dialog open={createDialogOpen} onOpenChange={(open) => { setCreateDialogOpen(open); if (!open) { setCreatePassword(""); setCreatedSummary(null); } }}>
-              <DialogTrigger asChild>
-                <Button variant="hero" size="sm" onClick={openCreateDialog} disabled={organizations.length === 0}>
-                  <UserPlus className="w-4 h-4" />
-                  Dar de alta empleado
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-h-[85vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Dar de alta empleado</DialogTitle>
-                  <DialogDescription>
-                    Creá la cuenta del empleado con una contraseña temporal. Va a poder ingresar enseguida.
-                  </DialogDescription>
-                </DialogHeader>
-
-                {createdSummary ? (
-                  <div className="space-y-4 py-2">
-                    <div className="rounded-lg border border-success/30 bg-success/10 p-4 space-y-1 text-sm">
-                      <p className="font-medium">{createdSummary.full_name} ya puede ingresar</p>
-                      <p><span className="text-muted-foreground">Correo: </span>{createdSummary.email}</p>
-                      <p><span className="text-muted-foreground">Contraseña: </span>{createdSummary.password}</p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(
-                          `Correo: ${createdSummary.email}\nContraseña: ${createdSummary.password}`
-                        );
-                        toast({ title: "Datos copiados", description: "Ya podés enviárselos al empleado." });
-                      }}
-                    >
-                      Copiar datos de acceso
-                    </Button>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>Cerrar</Button>
-                      <Button onClick={openCreateDialog}>
-                        <UserPlus className="w-4 h-4" />
-                        Cargar otro
-                      </Button>
-                    </DialogFooter>
-                  </div>
-                ) : (
-                  <>
-                    <div className="space-y-4 py-2">
-                      <div className="space-y-2">
-                        <Label htmlFor="empName">Nombre completo *</Label>
-                        <Input id="empName" maxLength={120} value={createFullName} onChange={(e) => setCreateFullName(e.target.value)} placeholder="Ej: Ana Pérez" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="empEmail">Correo electrónico *</Label>
-                        <Input id="empEmail" type="email" maxLength={254} value={createEmail} onChange={(e) => setCreateEmail(e.target.value)} placeholder="empleado@email.com" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="empPass">Contraseña temporal *</Label>
-                        <div className="flex gap-2">
-                          <Input id="empPass" type="password" maxLength={72} value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
-                          <Button type="button" variant="outline" onClick={generatePassword}>Generar</Button>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Organización *</Label>
-                        <Select value={createOrgId} onValueChange={(v) => { setCreateOrgId(v); setCreateLocationId(""); setCreateShiftId(""); }}>
-                          <SelectTrigger><SelectValue placeholder="Seleccioná una organización" /></SelectTrigger>
-                          <SelectContent>
-                            {organizations.map((o) => (
-                              <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="empPhone">Teléfono</Label>
-                          <Input id="empPhone" maxLength={40} value={createPhone} onChange={(e) => setCreatePhone(e.target.value)} placeholder="Opcional" />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Rol</Label>
-                          <Select value={createRole} onValueChange={(v) => setCreateRole(v as "user" | "admin")}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="user">Empleado</SelectItem>
-                              <SelectItem value="admin">Administrador</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label>Sucursal</Label>
-                          <Select value={createLocationId} onValueChange={setCreateLocationId} disabled={orgLocations.length === 0}>
-                            <SelectTrigger><SelectValue placeholder={orgLocations.length ? "Opcional" : "Sin sucursales"} /></SelectTrigger>
-                            <SelectContent>
-                              {orgLocations.map((l) => (
-                                <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Turno</Label>
-                          <Select value={createShiftId} onValueChange={setCreateShiftId} disabled={orgShifts.length === 0}>
-                            <SelectTrigger><SelectValue placeholder={orgShifts.length ? "Opcional" : "Sin turnos"} /></SelectTrigger>
-                            <SelectContent>
-                              {orgShifts.map((s) => (
-                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      {createError && <p className="text-sm text-destructive">{createError}</p>}
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>Cancelar</Button>
-                      <Button onClick={handleCreateEmployee} disabled={isCreatingEmployee}>
-                        {isCreatingEmployee ? (
-                          <><Loader2 className="w-4 h-4 animate-spin" /> Creando...</>
-                        ) : (
-                          <><UserPlus className="w-4 h-4" /> Crear empleado</>
-                        )}
-                      </Button>
-                    </DialogFooter>
-                  </>
-                )}
-              </DialogContent>
-            </Dialog>
-            <Dialog open={orgDialogOpen} onOpenChange={setOrgDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Plus className="w-4 h-4" />
-                  Nueva Organización
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Crear Organización</DialogTitle>
-                  <DialogDescription>
-                    Creá una nueva organización para gestionar un grupo de empleados.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="orgName">Nombre de la organización</Label>
-                    <Input
-                      id="orgName"
-                      placeholder="Ej: Sucursal Norte"
-                      value={newOrgName}
-                      onChange={(e) => {
-                        setNewOrgName(e.target.value);
-                        setOrgNameError("");
-                      }}
-                    />
-                    {orgNameError && <p className="text-sm text-destructive">{orgNameError}</p>}
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setOrgDialogOpen(false)}>
-                    Cancelar
-                  </Button>
-                  <Button onClick={handleCreateOrg} disabled={isCreatingOrg || !newOrgName.trim()}>
-                    {isCreatingOrg ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Creando...
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4" />
-                        Crear
-                      </>
-                    )}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            <CreateEmployeeDialog
+              organizations={organizations}
+              selectedOrgId={selectedOrg?.id}
+              onCreated={(orgId) => {
+                fetchOrganizations();
+                if (selectedOrg?.id === orgId) fetchMembers(orgId);
+                if (showAllEmployees) fetchAllMembers();
+              }}
+            />
+            <CreateOrgDialog
+              open={orgDialogOpen}
+              onOpenChange={setOrgDialogOpen}
+              userId={user?.id}
+              onCreated={(org) => { setOrganizations([org, ...organizations]); setSelectedOrg(org); }}
+            />
             </div>
           </CardHeader>
           <CardContent>
-            {isLoadingOrgs ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
-            ) : organizations.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <Building2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>No tenés organizaciones</p>
-                <p className="text-sm">Creá tu primera organización para comenzar</p>
-                <Button 
-                  variant="outline" 
-                  className="mt-4"
-                  onClick={() => setOrgDialogOpen(true)}
-                >
-                  <Plus className="w-4 h-4" />
-                  Crear Organización
-                </Button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {/* All Employees Card */}
-                <button
-                  onClick={() => {
-                    setShowAllEmployees(true);
-                    setSelectedOrg(null);
-                  }}
-                  className={`p-4 rounded-lg border text-left transition-all hover:border-accent/50 ${
-                    showAllEmployees 
-                      ? "border-accent bg-accent/5 ring-1 ring-accent" 
-                      : "border-border bg-card hover:bg-muted/50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        showAllEmployees ? "bg-accent/20" : "bg-muted"
-                      }`}>
-                        <Users className={`w-5 h-5 ${
-                          showAllEmployees ? "text-accent" : "text-muted-foreground"
-                        }`} />
-                      </div>
-                      <div>
-                        <p className="font-medium">Todos mis empleados</p>
-                        <p className="text-xs text-muted-foreground">
-                          {organizations.reduce((acc, org) => acc + (org.member_count || 0), 0)} empleados en total
-                        </p>
-                      </div>
-                    </div>
-                    {showAllEmployees && (
-                      <ChevronRight className="w-4 h-4 text-accent" />
-                    )}
-                  </div>
-                </button>
-
-                {/* Organization Cards */}
-                {organizations.map((org) => (
-                <div
-                  key={org.id}
-                  className={`p-4 rounded-lg border text-left transition-all hover:border-primary/50 ${
-                    selectedOrg?.id === org.id && !showAllEmployees
-                      ? "border-primary bg-primary/5 ring-1 ring-primary" 
-                      : "border-border bg-card hover:bg-muted/50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <button
-                      onClick={() => {
-                        setSelectedOrg(org);
-                        setShowAllEmployees(false);
-                      }}
-                      className="flex items-center gap-3 flex-1 text-left"
-                    >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        selectedOrg?.id === org.id && !showAllEmployees ? "bg-primary/20" : "bg-muted"
-                      }`}>
-                        <Building2 className={`w-5 h-5 ${
-                          selectedOrg?.id === org.id && !showAllEmployees ? "text-primary" : "text-muted-foreground"
-                        }`} />
-                      </div>
-                      <div>
-                        <p className="font-medium">{org.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {org.member_count} {org.member_count === 1 ? "empleado" : "empleados"}
-                        </p>
-                      </div>
-                    </button>
-                    <div className="flex items-center gap-2">
-                      {selectedOrg?.id === org.id && !showAllEmployees && (
-                        <ChevronRight className="w-4 h-4 text-primary" />
-                      )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteOrg(org.id, org.name);
-                        }}
-                        className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                        title="Eliminar organización"
-                        aria-label="Eliminar organización"
-                        disabled={org.owner_id !== user?.id}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                ))}
-              </div>
-            )}
+            <OrganizationPicker
+              organizations={organizations}
+              isLoadingOrgs={isLoadingOrgs}
+              selectedOrgId={selectedOrg?.id}
+              showAllEmployees={showAllEmployees}
+              userId={user?.id}
+              onSelectAll={() => { setShowAllEmployees(true); setSelectedOrg(null); }}
+              onSelect={(org) => { setSelectedOrg(org); setShowAllEmployees(false); }}
+              onDelete={handleDeleteOrg}
+              onCreate={() => setOrgDialogOpen(true)}
+            />
           </CardContent>
         </Card>
 
@@ -1339,93 +720,18 @@ const AdminEmployees = () => {
                   <p className="text-sm">Probá con otros términos de búsqueda</p>
                 </div>
               ) : (
-                <>
-                <div className="rounded-lg border border-border overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/50">
-                        <TableHead className="w-10">
-                          <Checkbox
-                            checked={paginatedMembers.length > 0 && paginatedMembers.every((m) => selectedMemberIds.has(m.id))}
-                            onCheckedChange={() => toggleSelectAll(paginatedMembers)}
-                            aria-label="Seleccionar todos"
-                          />
-                        </TableHead>
-                         <TableHead className="font-semibold">Empleado</TableHead>
-                          <TableHead className="font-semibold hidden sm:table-cell">Email</TableHead>
-                          <TableHead className="font-semibold hidden lg:table-cell">Teléfono</TableHead>
-                          <TableHead className="font-semibold hidden md:table-cell">Organización</TableHead>
-                          <TableHead className="font-semibold">Estado</TableHead>
-                          <TableHead className="font-semibold hidden sm:table-cell">Solicitud</TableHead>
-                          <TableHead className="font-semibold hidden lg:table-cell">Fecha</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {paginatedMembers.map((member) => (
-                        <TableRow key={member.id} className={`hover:bg-muted/30 ${selectedMemberIds.has(member.id) ? "bg-primary/5" : ""}`}>
-                          <TableCell>
-                            <Checkbox
-                              checked={selectedMemberIds.has(member.id)}
-                              onCheckedChange={() => toggleMemberSelection(member.id)}
-                              aria-label={`Seleccionar ${member.invited_email}`}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <Avatar className="w-9 h-9">
-                                <AvatarImage src={member.profile?.avatar_url || undefined} />
-                                <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                                  {getInitials(member.profile?.full_name || member.invited_email.split("@")[0])}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span className="font-medium">
-                                {member.profile?.full_name || member.invited_email.split("@")[0]}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground hidden sm:table-cell">
-                            {member.invited_email}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground hidden lg:table-cell">
-                            {member.profile?.phone_number ? (
-                              <div className="flex items-center gap-1">
-                                <Phone className="w-3 h-3" />
-                                {member.profile.phone_number}
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground/50">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            <Badge variant="outline">{member.organization_name}</Badge>
-                          </TableCell>
-                          <TableCell>{getEntryStatusBadge(member.entryStatus)}</TableCell>
-                          <TableCell className="hidden sm:table-cell">{getStatusText(member.status)}</TableCell>
-                          <TableCell className="text-muted-foreground hidden lg:table-cell">
-                            {new Date(member.created_at).toLocaleDateString("es")}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {totalPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
-                    <p className="text-sm text-muted-foreground">
-                      Mostrando {(currentPage - 1) * PAGE_SIZE + 1}-{Math.min(currentPage * PAGE_SIZE, filteredMembers.length)} de {filteredMembers.length}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => p - 1)} aria-label="Página anterior">
-                        <ChevronLeft className="w-4 h-4" />
-                      </Button>
-                      <span className="text-sm font-medium">{currentPage} / {totalPages}</span>
-                      <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((p) => p + 1)} aria-label="Página siguiente">
-                        <ChevronRight className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                </>
+                <MembersTable
+                  paginatedMembers={paginatedMembers}
+                  selectedMemberIds={selectedMemberIds}
+                  onToggle={toggleMemberSelection}
+                  onToggleAll={toggleSelectAll}
+                  currentPage={currentPage}
+                  setCurrentPage={setCurrentPage}
+                  totalPages={totalPages}
+                  total={filteredMembers.length}
+                  PAGE_SIZE={PAGE_SIZE}
+                  showOrganization
+                />
               )}
             </CardContent>
           </Card>
@@ -1435,34 +741,7 @@ const AdminEmployees = () => {
         {selectedOrg && (
           <>
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-success/20 flex items-center justify-center">
-                      <Check className="w-6 h-6 text-success" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Empleados Activos</p>
-                      <p className="text-2xl font-bold">{activeMembers}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-warning/20 flex items-center justify-center">
-                      <Clock className="w-6 h-6 text-warning" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Invitaciones Pendientes</p>
-                      <p className="text-2xl font-bold">{pendingMembers}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <MemberStats activeMembers={activeMembers} pendingMembers={pendingMembers} />
 
             {/* Members Table */}
             <Card className="glass-card">
@@ -1475,95 +754,17 @@ const AdminEmployees = () => {
                   <CardDescription>Lista de empleados e invitaciones</CardDescription>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                <Dialog open={bulkInviteDialogOpen} onOpenChange={setBulkInviteDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <Upload className="w-4 h-4" />
-                      Invitación masiva
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Invitación Masiva</DialogTitle>
-                      <DialogDescription>
-                        Pega una lista de correos electrónicos separados por comas, punto y coma, o líneas nuevas.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <Label htmlFor="bulkEmails">Correos electrónicos</Label>
-                      <textarea
-                        id="bulkEmails"
-                        className="w-full h-32 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-                        placeholder={"empleado1@email.com\nempleado2@email.com\nempleado3@email.com"}
-                        value={bulkCsvText}
-                        onChange={(e) => setBulkCsvText(e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        {bulkCsvText.split(/[\n,;]+/).filter((l) => l.trim()).length} correo(s) detectados
-                      </p>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setBulkInviteDialogOpen(false)}>Cancelar</Button>
-                      <Button onClick={handleBulkInviteCSV} disabled={isBulkInviting || !bulkCsvText.trim()}>
-                        {isBulkInviting ? <><Loader2 className="w-4 h-4 animate-spin" /> Enviando...</> : <><Upload className="w-4 h-4" /> Invitar a todos</>}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-                <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="hero" size="sm">
-                      <UserPlus className="w-4 h-4" />
-                      Invitar
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Invitar Empleado</DialogTitle>
-                      <DialogDescription>
-                        Ingresá el correo electrónico del empleado que querés agregar a "{selectedOrg.name}".
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="email">Correo electrónico</Label>
-                        <div className="relative">
-                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                          <Input
-                            id="email"
-                            type="email"
-                            placeholder="empleado@email.com"
-                            className="pl-10"
-                            value={inviteEmail}
-                            onChange={(e) => {
-                              setInviteEmail(e.target.value);
-                              setEmailError("");
-                            }}
-                          />
-                        </div>
-                        {emailError && <p className="text-sm text-destructive">{emailError}</p>}
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>
-                        Cancelar
-                      </Button>
-                      <Button onClick={handleInvite} disabled={isInviting || !inviteEmail}>
-                        {isInviting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Enviando...
-                          </>
-                        ) : (
-                          <>
-                            <UserPlus className="w-4 h-4" />
-                            Enviar Invitación
-                          </>
-                        )}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+                <BulkInviteDialog selectedOrg={selectedOrg} userId={user?.id} onDone={() => { fetchMembers(selectedOrg.id); fetchOrganizations(); }} />
+                <InviteDialog
+                  open={inviteDialogOpen}
+                  onOpenChange={setInviteDialogOpen}
+                  selectedOrg={selectedOrg}
+                  userId={user?.id}
+                  onInvited={() => {
+                    fetchMembers(selectedOrg.id);
+                    setOrganizations((orgs) => orgs.map((o) => (o.id === selectedOrg.id ? { ...o, member_count: (o.member_count || 0) + 1 } : o)));
+                  }}
+                />
                 </div>
               </CardHeader>
               <CardContent>
@@ -1592,101 +793,18 @@ const AdminEmployees = () => {
                     <p className="text-sm">Probá con otros términos de búsqueda</p>
                   </div>
                 ) : (
-                  <>
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-muted/50">
-                          <TableHead className="w-10">
-                            <Checkbox
-                              checked={paginatedMembers.length > 0 && paginatedMembers.every((m) => selectedMemberIds.has(m.id))}
-                              onCheckedChange={() => toggleSelectAll(paginatedMembers)}
-                              aria-label="Seleccionar todos"
-                            />
-                          </TableHead>
-                          <TableHead className="font-semibold">Empleado</TableHead>
-                          <TableHead className="font-semibold hidden sm:table-cell">Email</TableHead>
-                          <TableHead className="font-semibold hidden lg:table-cell">Teléfono</TableHead>
-                          <TableHead className="font-semibold">Estado</TableHead>
-                          <TableHead className="font-semibold hidden sm:table-cell">Solicitud</TableHead>
-                          <TableHead className="font-semibold hidden lg:table-cell">Fecha</TableHead>
-                          <TableHead className="font-semibold text-right">Acciones</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {paginatedMembers.map((member) => (
-                          <TableRow key={member.id} className={`hover:bg-muted/30 ${selectedMemberIds.has(member.id) ? "bg-primary/5" : ""}`}>
-                            <TableCell>
-                              <Checkbox
-                                checked={selectedMemberIds.has(member.id)}
-                                onCheckedChange={() => toggleMemberSelection(member.id)}
-                                aria-label={`Seleccionar ${member.invited_email}`}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-3">
-                                <Avatar className="w-9 h-9">
-                                  <AvatarImage src={member.profile?.avatar_url || undefined} />
-                                  <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                                    {getInitials(member.profile?.full_name || member.invited_email.split("@")[0])}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <span className="font-medium">
-                                  {member.profile?.full_name || member.invited_email.split("@")[0]}
-                                </span>
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground hidden sm:table-cell">
-                              {member.invited_email}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground hidden lg:table-cell">
-                              {member.profile?.phone_number ? (
-                                <div className="flex items-center gap-1">
-                                  <Phone className="w-3 h-3" />
-                                  {member.profile.phone_number}
-                                </div>
-                              ) : (
-                                <span className="text-muted-foreground/50">—</span>
-                              )}
-                            </TableCell>
-                            <TableCell>{getEntryStatusBadge(member.entryStatus)}</TableCell>
-                            <TableCell className="hidden sm:table-cell">{getStatusText(member.status)}</TableCell>
-                            <TableCell className="text-muted-foreground hidden lg:table-cell">
-                              {new Date(member.created_at).toLocaleDateString("es")}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                                onClick={() => handleRemoveMember(member.id)}
-                                aria-label="Eliminar miembro"
-                              >
-                                <X className="w-4 h-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between mt-4">
-                      <p className="text-sm text-muted-foreground">
-                        Mostrando {(currentPage - 1) * PAGE_SIZE + 1}-{Math.min(currentPage * PAGE_SIZE, filteredMembers.length)} de {filteredMembers.length}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => p - 1)}>
-                          <ChevronLeft className="w-4 h-4" />
-                        </Button>
-                        <span className="text-sm font-medium">{currentPage} / {totalPages}</span>
-                        <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((p) => p + 1)}>
-                          <ChevronRight className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  </>
+                  <MembersTable
+                    paginatedMembers={paginatedMembers}
+                    selectedMemberIds={selectedMemberIds}
+                    onToggle={toggleMemberSelection}
+                    onToggleAll={toggleSelectAll}
+                    currentPage={currentPage}
+                    setCurrentPage={setCurrentPage}
+                    totalPages={totalPages}
+                    total={filteredMembers.length}
+                    PAGE_SIZE={PAGE_SIZE}
+                    onRemove={handleRemoveMember}
+                  />
                 )}
               </CardContent>
             </Card>

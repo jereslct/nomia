@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, MapPin, Loader2, ClipboardPen } from "lucide-react";
 import { getInitials, getStatusBadge, type EmployeeStatus, type StatusFilter } from "./shared";
 
@@ -35,15 +34,20 @@ export function LiveMonitor({ statusFilter, setStatusFilter, isLoadingData, filt
               <CardDescription>Estado actual de asistencia de empleados (actualización en tiempo real)</CardDescription>
             </div>
             <div className="overflow-x-auto -mx-2 px-2">
-              <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-                <TabsList className="w-auto">
-                  <TabsTrigger value="todos" className="text-xs sm:text-sm">Todos <span className="hidden sm:inline ml-1">({totalCount})</span></TabsTrigger>
-                  <TabsTrigger value="presente" className="text-xs sm:text-sm"><span className="sm:hidden">Horario</span><span className="hidden sm:inline">En Horario ({presentCount})</span></TabsTrigger>
-                  <TabsTrigger value="tarde" className="text-xs sm:text-sm">Tarde <span className="hidden sm:inline ml-1">({lateCount})</span></TabsTrigger>
-                  <TabsTrigger value="ausente" className="text-xs sm:text-sm"><span className="sm:hidden">Ausent.</span><span className="hidden sm:inline">Ausentes ({absentCount})</span></TabsTrigger>
-                  <TabsTrigger value="finalizado" className="text-xs sm:text-sm">Fin <span className="hidden sm:inline ml-1">({finishedCount})</span></TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <div role="group" aria-label="Filtrar por estado" className="inline-flex gap-1 rounded-md bg-muted p-1">
+                {([
+                  ["todos", "Todos", "Todos", totalCount],
+                  ["presente", "Horario", "En Horario", presentCount],
+                  ["tarde", "Tarde", "Tarde", lateCount],
+                  ["ausente", "Ausent.", "Ausentes", absentCount],
+                  ["finalizado", "Fin", "Fin", finishedCount],
+                ] as const).map(([value, short, long, count]) => (
+                  <Button key={value} type="button" size="sm" variant={statusFilter === value ? "default" : "ghost"} className="h-8 px-2 text-xs sm:px-3 sm:text-sm" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{long} ({count})</span>
+                  </Button>
+                ))}
+              </div>
             </div>
           </div>
         </CardHeader>

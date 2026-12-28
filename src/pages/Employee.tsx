@@ -156,11 +156,11 @@ const Employee = () => {
     <Seo title="Mi panel — Nomia" description="Tu panel de empleado: fichaje, historial y novedades." path="/empleado" noindex />
       <header className="bg-background/80 backdrop-blur-lg border-b border-border safe-area-inset">
         <div className="px-4 h-14 flex items-center justify-between">
-          <Link to={ROUTES.PANEL} className="lg:hidden">
-            <Button variant="ghost" size="icon" className="w-9 h-9" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div className="flex gap-2">
             <Link to={ROUTES.HISTORIAL}>
               <Button variant="ghost" size="icon" className="w-9 h-9" aria-label="Historial">
@@ -177,7 +177,7 @@ const Employee = () => {
       <main className="flex-1 px-4 py-6 flex flex-col">
         <div className="mb-8">
           <p className="text-muted-foreground text-sm">Bienvenido de vuelta</p>
-          <h1 className="text-2xl font-bold">Hola, {firstName} 👋</h1>
+          <h1 className="text-2xl font-bold">Hola, {firstName}</h1>
         </div>
 
         <Card className="glass-card mb-4">
@@ -226,7 +226,7 @@ const Employee = () => {
                     const remainM = remainMinutes % 60;
                     return (
                       <>
-                        <Progress value={pct} className="h-2" />
+                        <Progress aria-label="Avance de la jornada" value={pct} className="h-2" />
                         <p className="text-xs text-muted-foreground text-right">
                           {remainMinutes > 0 ? `Faltan ${remainH}h ${remainM}m para completar la jornada` : "Jornada completa"}
                         </p>
@@ -369,7 +369,7 @@ const Employee = () => {
             <DialogTitle>¿Volver a marcar ingreso?</DialogTitle>
             <DialogDescription>
               Ya completaste {scanner.reentryInfo?.entry_count} ingreso(s) y {scanner.reentryInfo?.exit_count} salida(s) hoy.
-              ¿Deseas registrar un nuevo ingreso?
+              ¿Querés registrar un nuevo ingreso?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex gap-2 sm:gap-0">

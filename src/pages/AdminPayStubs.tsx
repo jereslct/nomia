@@ -213,22 +213,22 @@ const AdminPayStubs = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
     <Seo title="Gestión de recibos — Nomia" description="Cargá y gestioná los recibos de sueldo del personal." path="/admin/recibos" noindex />
       <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
         <div className="mb-6"><EmployeesTabs /></div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <Link to={ROUTES.ADMIN}>
-              <Button variant="ghost" size="icon" className="shrink-0">
+            <Button asChild variant="ghost" size="icon" className="shrink-0">
+              <Link to={ROUTES.ADMIN} aria-label="Volver">
                 <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
                 Recibos de Sueldo
               </h1>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Gestioná los recibos de sueldo de tus empleados
               </p>
             </div>
@@ -247,7 +247,7 @@ const AdminPayStubs = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.total}</p>
-                <p className="text-sm text-gray-500">Total subidos</p>
+                <p className="text-sm text-muted-foreground">Total subidos</p>
               </div>
             </CardContent>
           </Card>
@@ -258,7 +258,7 @@ const AdminPayStubs = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.downloaded}</p>
-                <p className="text-sm text-gray-500">Descargados</p>
+                <p className="text-sm text-muted-foreground">Descargados</p>
               </div>
             </CardContent>
           </Card>
@@ -269,7 +269,7 @@ const AdminPayStubs = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.pending}</p>
-                <p className="text-sm text-gray-500">Pendientes</p>
+                <p className="text-sm text-muted-foreground">Pendientes</p>
               </div>
             </CardContent>
           </Card>
@@ -282,7 +282,7 @@ const AdminPayStubs = () => {
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Buscar empleado..."
                   value={searchQuery}
@@ -291,7 +291,7 @@ const AdminPayStubs = () => {
                 />
               </div>
               <Select value={filterYear} onValueChange={setFilterYear}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Año">
                   <SelectValue placeholder="Año" />
                 </SelectTrigger>
                 <SelectContent>
@@ -304,7 +304,7 @@ const AdminPayStubs = () => {
                 </SelectContent>
               </Select>
               <Select value={filterMonth} onValueChange={setFilterMonth}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Mes">
                   <SelectValue placeholder="Mes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -324,11 +324,11 @@ const AdminPayStubs = () => {
           <CardContent className="p-0">
             {filteredPayStubs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-                <FileText className="h-12 w-12 text-gray-300 mb-3" />
-                <h3 className="text-lg font-semibold text-gray-600 mb-1">
+                <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
+                <h3 className="text-lg font-semibold text-muted-foreground mb-1">
                   No hay recibos
                 </h3>
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-muted-foreground">
                   {payStubs.length === 0
                     ? "Subí el primer recibo de sueldo con el botón de arriba."
                     : "No se encontraron recibos con los filtros seleccionados."}
@@ -382,11 +382,11 @@ const AdminPayStubs = () => {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="hidden md:table-cell text-sm text-gray-500">
+                        <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                           {new Date(stub.created_at).toLocaleDateString("es-AR")}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
+                          <Button aria-label="Eliminar recibo"
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(stub.id)}
@@ -426,7 +426,7 @@ const AdminPayStubs = () => {
                 value={selectedEmployee}
                 onValueChange={setSelectedEmployee}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Empleado">
                   <SelectValue placeholder="Seleccionar empleado" />
                 </SelectTrigger>
                 <SelectContent>
@@ -446,7 +446,7 @@ const AdminPayStubs = () => {
                   value={selectedMonth}
                   onValueChange={setSelectedMonth}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Mes">
                     <SelectValue placeholder="Mes" />
                   </SelectTrigger>
                   <SelectContent>
@@ -464,7 +464,7 @@ const AdminPayStubs = () => {
                   value={selectedYear}
                   onValueChange={setSelectedYear}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Año">
                     <SelectValue placeholder="Año" />
                   </SelectTrigger>
                   <SelectContent>

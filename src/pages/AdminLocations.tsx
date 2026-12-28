@@ -378,11 +378,11 @@ const AdminLocations = () => {
     <Seo title="Ubicaciones — Nomia" description="Administrá las sucursales y ubicaciones de fichaje." path="/admin/ubicaciones" noindex />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Link to={ROUTES.PANEL} className="lg:hidden">
-            <Button variant="ghost" size="icon" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div>
             <h1 className="font-bold text-lg">Gestión de Ubicaciones</h1>
             <p className="text-xs text-muted-foreground">Administrá las sedes y oficinas de tu organización</p>
@@ -476,7 +476,7 @@ const AdminLocations = () => {
                         <DialogHeader>
                           <DialogTitle>Crear nueva ubicación</DialogTitle>
                           <DialogDescription>
-                            Agrega una sede u oficina a {selectedOrg.name}
+                            Agregá una sede u oficina a {selectedOrg.name}
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 py-4">
@@ -567,7 +567,7 @@ const AdminLocations = () => {
                               </TableCell>
                               <TableCell>
                                 <div className="flex items-center justify-end gap-1">
-                                  <Button
+                                  <Button aria-label="Imprimir cartel QR"
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8"
@@ -576,7 +576,7 @@ const AdminLocations = () => {
                                   >
                                     <Printer className="w-4 h-4 text-primary" />
                                   </Button>
-                                  <Button
+                                  <Button aria-label="Editar ubicación"
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8"
@@ -585,7 +585,7 @@ const AdminLocations = () => {
                                   >
                                     <Pencil className="w-4 h-4" />
                                   </Button>
-                                  <Button
+                                  <Button aria-label={loc.is_active ? "Desactivar ubicación" : "Activar ubicación"}
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8"
@@ -598,7 +598,7 @@ const AdminLocations = () => {
                                       <ToggleLeft className="w-4 h-4 text-muted-foreground" />
                                     )}
                                   </Button>
-                                  <Button
+                                  <Button aria-label="Eliminar ubicación"
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 text-destructive hover:text-destructive"
@@ -671,7 +671,7 @@ const AdminLocations = () => {
                 value={branchMode}
                 onValueChange={(v) => setBranchMode(v as "dynamic_qr" | "static_qr_gps_selfie" | "hybrid")}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Modo antifraude">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

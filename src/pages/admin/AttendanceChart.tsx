@@ -40,7 +40,7 @@ export function AttendanceChart({ totalCount, pieData, presentCount, lateCount, 
                     nameKey="name"
                   >
                     {pieData.map((entry) => (
-                      <Cell key={entry.key} fill={STATUS_CHART_COLORS[entry.key]} />
+                      <Cell key={entry.key} fill={STATUS_CHART_COLORS[entry.key]} aria-label={`${entry.name}: ${entry.value}`} />
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
@@ -63,7 +63,7 @@ export function AttendanceChart({ totalCount, pieData, presentCount, lateCount, 
                   <span className="font-semibold">{absentCount}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-secondary" />
+                  <span className="w-3 h-3 rounded-full bg-accent" />
                   <span className="text-muted-foreground">Finalizados:</span>
                   <span className="font-semibold">{finishedCount}</span>
                 </div>

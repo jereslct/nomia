@@ -160,11 +160,11 @@ export default function EmployeeDocuments() {
     <Seo title="Mis documentos — Nomia" description="Consultá y subí tus documentos personales." path="/perfil/documentos" noindex />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
-          <Link to={ROUTES.PANEL} className="lg:hidden">
-            <Button variant="ghost" size="icon" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <h1 className="font-bold text-lg flex-1">Mi Legajo</h1>
           <Button onClick={() => setUploadDialogOpen(true)} size="sm">
             <Plus className="h-4 w-4 mr-1 sm:mr-2" />
@@ -220,7 +220,7 @@ export default function EmployeeDocuments() {
                         )}
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
-                        <Button
+                        <Button aria-label="Descargar"
                           variant="ghost"
                           size="icon"
                           onClick={() => openStorageFile("employee-documents", doc.file_url)}
@@ -228,7 +228,7 @@ export default function EmployeeDocuments() {
                           <Download className="h-4 w-4" />
                         </Button>
                         {doc.uploaded_by === user.id && (
-                          <Button
+                          <Button aria-label="Eliminar documento"
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(doc)}
@@ -261,7 +261,7 @@ export default function EmployeeDocuments() {
                 value={selectedCategory}
                 onValueChange={(v) => setSelectedCategory(v as DocumentCategory)}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Categoría">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

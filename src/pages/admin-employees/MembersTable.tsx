@@ -78,7 +78,7 @@ export function MembersTable({ paginatedMembers, selectedMemberIds, onToggle, on
                       {member.profile.phone_number}
                     </div>
                   ) : (
-                    <span className="text-muted-foreground/50">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 {showOrganization && (
@@ -89,7 +89,7 @@ export function MembersTable({ paginatedMembers, selectedMemberIds, onToggle, on
                 <TableCell>{getEntryStatusBadge(member.entryStatus)}</TableCell>
                 <TableCell className="hidden sm:table-cell">{getStatusText(member.status)}</TableCell>
                 <TableCell className="text-muted-foreground hidden lg:table-cell">
-                  {new Date(member.created_at).toLocaleDateString("es")}
+                  {new Date(member.created_at).toLocaleDateString("es-AR")}
                 </TableCell>
                 {onRemove && (
                   <TableCell className="text-right">

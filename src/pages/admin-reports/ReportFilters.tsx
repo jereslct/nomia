@@ -36,7 +36,7 @@ export function ReportFilters({ period, setPeriod, customStart, setCustomStart, 
                     <div className="space-y-1.5 min-w-[160px]">
                       <label className="text-sm font-medium text-muted-foreground">Período</label>
                       <Select value={period} onValueChange={(v) => setPeriod(v as PeriodType)}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Período">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -106,7 +106,7 @@ export function ReportFilters({ period, setPeriod, customStart, setCustomStart, 
                       <div className="space-y-1.5 min-w-[180px]">
                         <label className="text-sm font-medium text-muted-foreground">Organización</label>
                         <Select value={orgFilter} onValueChange={setOrgFilter}>
-                          <SelectTrigger>
+                          <SelectTrigger aria-label="Organización">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

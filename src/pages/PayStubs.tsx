@@ -56,20 +56,20 @@ const PayStubs = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
     <Seo title="Mis recibos de sueldo — Nomia" description="Descargá tus recibos de sueldo." path="/recibos" noindex />
       <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
         <div className="flex items-center gap-3 mb-6">
-          <Link to={ROUTES.PANEL}>
-            <Button variant="ghost" size="icon" className="shrink-0">
+          <Button asChild variant="ghost" size="icon" className="shrink-0">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
               Mis Recibos de Sueldo
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               Descargá tus recibos de sueldo mensuales
             </p>
           </div>
@@ -78,11 +78,11 @@ const PayStubs = () => {
         {payStubs.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <FileText className="h-16 w-16 text-gray-300 mb-4" />
-              <h3 className="text-lg font-semibold text-gray-600 mb-2">
+              <FileText className="h-16 w-16 text-muted-foreground/40 mb-4" />
+              <h3 className="text-lg font-semibold text-muted-foreground mb-2">
                 No hay recibos disponibles
               </h3>
-              <p className="text-sm text-gray-400 max-w-sm">
+              <p className="text-sm text-muted-foreground max-w-sm">
                 Cuando tu empleador suba tus recibos de sueldo, aparecerán aquí
                 para que puedas descargarlos.
               </p>
@@ -92,7 +92,7 @@ const PayStubs = () => {
           <div className="space-y-8">
             {groupedByYear.map(({ year, stubs }) => (
               <div key={year}>
-                <h2 className="text-lg font-semibold text-gray-700 mb-3">
+                <h2 className="text-lg font-semibold text-foreground mb-3">
                   {year}
                 </h2>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -105,7 +105,7 @@ const PayStubs = () => {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="font-semibold text-gray-900">
+                              <span className="font-semibold text-foreground">
                                 {MONTH_NAMES[stub.period_month - 1]}
                               </span>
                               {stub.downloaded_at ? (
@@ -122,19 +122,19 @@ const PayStubs = () => {
                               )}
                             </div>
                             <p
-                              className="text-sm text-gray-500 truncate"
+                              className="text-sm text-muted-foreground truncate"
                               title={stub.file_name}
                             >
                               {stub.file_name}
                             </p>
-                            <p className="text-xs text-gray-400 mt-1">
+                            <p className="text-xs text-muted-foreground mt-1">
                               Subido el{" "}
                               {new Date(stub.created_at).toLocaleDateString(
                                 "es-AR"
                               )}
                             </p>
                           </div>
-                          <Button
+                          <Button aria-label="Descargar recibo"
                             size="sm"
                             variant="outline"
                             onClick={() => handleDownload(stub)}

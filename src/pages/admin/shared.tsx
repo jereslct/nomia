@@ -73,14 +73,14 @@ export const STATUS_CHART_COLORS: Record<string, string> = {
   presente: "hsl(var(--success))",
   tarde: "hsl(var(--warning))",
   ausente: "hsl(var(--muted-foreground))",
-  finalizado: "hsl(var(--secondary))",
+  finalizado: "hsl(var(--accent))",
 };
 
 export const chartConfig = {
   presente: { label: "En Horario", color: "hsl(var(--success))" },
   tarde: { label: "Tarde", color: "hsl(var(--warning))" },
   ausente: { label: "Ausente", color: "hsl(var(--muted-foreground))" },
-  finalizado: { label: "Finalizado", color: "hsl(var(--secondary))" },
+  finalizado: { label: "Finalizado", color: "hsl(var(--accent))" },
 };
 
 export interface LocationOption {

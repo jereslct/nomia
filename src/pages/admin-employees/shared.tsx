@@ -43,10 +43,10 @@ export const getStatusText = (status: string) => {
 };
 
 export const getEntryStatusBadge = (entryStatus: "a_tiempo" | "tarde" | "ausente" | null | undefined) => {
-  if (!entryStatus || entryStatus === "ausente") return <span className="text-muted-foreground/50">Sin registro</span>;
+  if (!entryStatus || entryStatus === "ausente") return <span className="text-muted-foreground">Sin registro</span>;
   if (entryStatus === "a_tiempo") return <Badge className="bg-success text-success-foreground">A tiempo</Badge>;
   if (entryStatus === "tarde") return <Badge className="bg-warning text-warning-foreground">Tarde</Badge>;
-  return <span className="text-muted-foreground/50">—</span>;
+  return <span className="text-muted-foreground">—</span>;
 };
 
 export const getInitials = (name: string) => {

@@ -212,11 +212,11 @@ export default function AdminLegajos() {
         <div className="mb-6"><EmployeesTabs /></div>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <Link to={ROUTES.ADMIN}>
-              <Button variant="ghost" size="icon">
+            <Button asChild variant="ghost" size="icon">
+              <Link to={ROUTES.ADMIN} aria-label="Volver">
                 <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
               <h1 className="text-2xl font-bold">Legajos</h1>
               <p className="text-sm text-muted-foreground">
@@ -224,7 +224,7 @@ export default function AdminLegajos() {
               </p>
             </div>
           </div>
-          <Button size="sm" onClick={() => setUploadOpen(true)}>
+          <Button aria-label="Cargar documento" size="sm" onClick={() => setUploadOpen(true)}>
             <Plus className="w-4 h-4 sm:mr-2" />
             <span className="hidden sm:inline">Cargar documento</span>
           </Button>
@@ -284,7 +284,7 @@ export default function AdminLegajos() {
             />
           </div>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-full sm:w-44">
+            <SelectTrigger aria-label="Categoría" className="w-full sm:w-44">
               <SelectValue placeholder="Categoría" />
             </SelectTrigger>
             <SelectContent>
@@ -296,7 +296,7 @@ export default function AdminLegajos() {
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full sm:w-40">
+            <SelectTrigger aria-label="Estado" className="w-full sm:w-40">
               <SelectValue placeholder="Estado" />
             </SelectTrigger>
             <SelectContent>
@@ -358,7 +358,7 @@ export default function AdminLegajos() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <Button
+                          <Button aria-label="Ver detalles"
                             variant="ghost"
                             size="icon"
                             title="Ver detalles"
@@ -366,7 +366,7 @@ export default function AdminLegajos() {
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button
+                          <Button aria-label="Descargar"
                             variant="ghost"
                             size="icon"
                             title="Descargar"
@@ -375,7 +375,7 @@ export default function AdminLegajos() {
                             <Download className="h-4 w-4" />
                           </Button>
                           {doc.status !== "approved" && (
-                            <Button
+                            <Button aria-label="Aprobar"
                               variant="ghost"
                               size="icon"
                               title="Aprobar"
@@ -385,7 +385,7 @@ export default function AdminLegajos() {
                             </Button>
                           )}
                           {doc.status !== "rejected" && (
-                            <Button
+                            <Button aria-label="Rechazar"
                               variant="ghost"
                               size="icon"
                               title="Rechazar"
@@ -507,7 +507,7 @@ export default function AdminLegajos() {
                 </div>
               ) : (
                 <Select value={uploadUserId} onValueChange={setUploadUserId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Empleado">
                     <SelectValue placeholder="Seleccionar empleado" />
                   </SelectTrigger>
                   <SelectContent>
@@ -524,7 +524,7 @@ export default function AdminLegajos() {
             <div className="space-y-2">
               <Label>Categoría</Label>
               <Select value={uploadCategory} onValueChange={(v) => setUploadCategory(v as DocumentCategory)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Categoría">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

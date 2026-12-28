@@ -586,11 +586,11 @@ const AdminEmployees = () => {
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to={ROUTES.PANEL} className="lg:hidden">
-              <Button variant="ghost" size="icon" aria-label="Volver">
+            <Button asChild variant="ghost" size="icon" className="lg:hidden">
+              <Link to={ROUTES.PANEL} aria-label="Volver">
                 <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
               <h1 className="font-bold text-lg">Empleados</h1>
               <p className="text-xs text-muted-foreground">Altas, legajos y gestión del personal</p>
@@ -658,7 +658,7 @@ const AdminEmployees = () => {
               />
             </div>
             <Select value={invitationFilter} onValueChange={(v) => setInvitationFilter(v as typeof invitationFilter)}>
-              <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectTrigger aria-label="Filtrar por estado de invitación" className="w-full sm:w-[200px]">
                 <Filter className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Filtrar por estado" />
               </SelectTrigger>
@@ -776,7 +776,7 @@ const AdminEmployees = () => {
                   <div className="text-center py-12 text-muted-foreground">
                     <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
                     <p>No hay empleados en esta organización</p>
-                    <p className="text-sm">Invita a tu primer empleado para comenzar</p>
+                    <p className="text-sm">Invitá a tu primer empleado para comenzar</p>
                     <Button 
                       variant="outline" 
                       className="mt-4"

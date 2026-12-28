@@ -35,7 +35,7 @@ const ScanQR = () => {
     <Seo title="Escanear QR — Nomia" description="Fichá tu entrada o salida escaneando el código QR." path="/escanear" noindex />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Link to={ROUTES.PANEL} className="lg:hidden"><Button variant="ghost" size="icon" aria-label="Volver"><ArrowLeft className="w-5 h-5" /></Button></Link>
+          <Button asChild variant="ghost" size="icon" className="lg:hidden"><Link to={ROUTES.PANEL} aria-label="Volver"><ArrowLeft className="w-5 h-5" /></Link></Button>
           <div>
             <h1 className="font-bold text-lg">Escanear QR</h1>
             <p className="text-xs text-muted-foreground">Marcá tu entrada o salida</p>
@@ -188,7 +188,7 @@ const ScanQR = () => {
             <DialogTitle>¿Volver a marcar ingreso?</DialogTitle>
             <DialogDescription>
               Ya completaste {scanner.reentryInfo?.entry_count} ingreso(s) y {scanner.reentryInfo?.exit_count} salida(s) hoy.
-              ¿Deseas registrar un nuevo ingreso?
+              ¿Querés registrar un nuevo ingreso?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex gap-2 sm:gap-0">

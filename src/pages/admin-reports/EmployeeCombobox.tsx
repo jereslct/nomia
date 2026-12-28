@@ -15,6 +15,7 @@ export const EmployeeCombobox = ({ employees, value, onValueChange }: EmployeeCo
         <Button
           variant="outline"
           role="combobox"
+          aria-label={`Empleado: ${selectedName}`}
           aria-expanded={open}
           className="w-full justify-between font-normal"
         >

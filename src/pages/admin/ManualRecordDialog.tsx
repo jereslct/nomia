@@ -40,7 +40,7 @@ export function ManualRecordDialog({ manualDialogOpen, setManualDialogOpen, allO
               Registro Manual de Asistencia
             </DialogTitle>
             <DialogDescription>
-              Registra manualmente la entrada o salida de un empleado. Útil para correcciones o excepciones.
+              Registrá manualmente la entrada o salida de un empleado. Útil para correcciones o excepciones.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">

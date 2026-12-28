@@ -193,3 +193,68 @@
     animation: spin 1.5s linear infinite !important;
   }
 }
+
+/* En celular cada fila es una tarjeta: el nombre de la columna sale de data-label.
+   Del encabezado solo quedan los controles (ordenar, seleccionar todos): data-keep. */
+@media (max-width: 639px) {
+  .table-cards,
+  .table-cards tbody,
+  .table-cards tr {
+    display: block;
+  }
+
+  .table-cards thead {
+    display: block;
+  }
+
+  .table-cards thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    border: 0;
+  }
+
+  .table-cards thead:not(:has([data-keep])) {
+    display: none;
+  }
+
+  .table-cards thead th {
+    display: none;
+  }
+
+  .table-cards thead th[data-keep] {
+    display: flex;
+    width: auto;
+    height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+  }
+
+  .table-cards tbody tr:nth-child(n) {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+  }
+
+  .table-cards tbody td {
+    display: flex;
+    max-width: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    font-family: theme("fontFamily.sans");
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
+  }
+}

@@ -318,7 +318,7 @@ export default function AdminLegajos() {
         ) : (
           <Card>
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="table-cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Empleado</TableHead>
@@ -335,7 +335,7 @@ export default function AdminLegajos() {
                       <TableCell className="font-medium whitespace-nowrap">
                         {doc.profiles?.full_name ?? "—"}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Documento">
                         <div className="max-w-[200px]">
                           <p className="truncate text-sm">{doc.file_name}</p>
                           <p className="text-xs text-muted-foreground">
@@ -343,17 +343,17 @@ export default function AdminLegajos() {
                           </p>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Categoría">
                         <Badge variant="outline">
                           {CATEGORY_LABELS[doc.category]}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Estado">
                         <Badge variant={STATUS_CONFIG[doc.status].variant}>
                           {STATUS_CONFIG[doc.status].label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm">
+                      <TableCell data-label="Fecha" className="whitespace-nowrap text-sm">
                         {formatDate(doc.created_at)}
                       </TableCell>
                       <TableCell>

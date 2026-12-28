@@ -382,7 +382,7 @@ const AdminVacations = () => {
               </div>
             ) : (
               <div className="rounded-lg border overflow-hidden overflow-x-auto">
-                <Table>
+                <Table className="table-cards">
                   <TableHeader>
                     <TableRow className="bg-muted/50">
                       <TableHead>Empleado</TableHead>
@@ -400,16 +400,16 @@ const AdminVacations = () => {
                           <TableCell className="font-medium">
                             {getEmployeeName(req.user_id, req)}
                           </TableCell>
-                          <TableCell className="text-sm whitespace-nowrap">
+                          <TableCell data-label="Fechas" className="text-sm whitespace-nowrap">
                             {formatDate(req.start_date)} — {formatDate(req.end_date)}
                           </TableCell>
-                          <TableCell className="text-center">{req.days_count}</TableCell>
-                          <TableCell className="text-center">
+                          <TableCell data-label="Días" className="text-center">{req.days_count}</TableCell>
+                          <TableCell data-label="Estado" className="text-center">
                             <Badge variant="outline" className={config.className}>
                               {config.label}
                             </Badge>
                           </TableCell>
-                          <TableCell className="hidden md:table-cell text-sm text-muted-foreground truncate max-w-[200px]">
+                          <TableCell data-label="Motivo" className="hidden md:table-cell text-sm text-muted-foreground truncate max-w-[200px]">
                             {req.reason || "—"}
                           </TableCell>
                         </TableRow>
@@ -477,7 +477,7 @@ const AdminVacations = () => {
                 </p>
               ) : (
                 <div className="rounded-lg border overflow-hidden overflow-x-auto">
-                  <Table>
+                  <Table className="table-cards">
                     <TableHeader>
                       <TableRow className="bg-muted/50">
                         <TableHead>Empleado</TableHead>
@@ -492,9 +492,9 @@ const AdminVacations = () => {
                           <TableCell className="font-medium">
                             {b.profiles?.full_name || getEmployeeName(b.user_id)}
                           </TableCell>
-                          <TableCell className="text-center">{b.total_days}</TableCell>
-                          <TableCell className="text-center">{b.used_days}</TableCell>
-                          <TableCell className="text-center font-semibold">
+                          <TableCell data-label="Días totales" className="text-center">{b.total_days}</TableCell>
+                          <TableCell data-label="Usados" className="text-center">{b.used_days}</TableCell>
+                          <TableCell data-label="Disponibles" className="text-center font-semibold">
                             {b.total_days - b.used_days}
                           </TableCell>
                         </TableRow>

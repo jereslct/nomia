@@ -529,7 +529,7 @@ const AdminLocations = () => {
                     </div>
                   ) : (
                     <div className="rounded-lg border border-border overflow-hidden">
-                      <Table>
+                      <Table className="table-cards">
                         <TableHeader>
                           <TableRow className="bg-muted/50">
                             <TableHead className="font-semibold">Nombre</TableHead>
@@ -548,19 +548,19 @@ const AdminLocations = () => {
                                   <span className="font-medium">{loc.name}</span>
                                 </div>
                               </TableCell>
-                              <TableCell className="hidden sm:table-cell">
+                              <TableCell data-label="Dirección" className="hidden sm:table-cell">
                                 <span className="text-sm text-muted-foreground">
                                   {loc.address || "—"}
                                 </span>
                               </TableCell>
-                              <TableCell>
+                              <TableCell data-label="Estado">
                                 {loc.is_active ? (
                                   <Badge className="bg-success text-success-foreground hover:bg-success/80">Activa</Badge>
                                 ) : (
                                   <Badge variant="secondary">Inactiva</Badge>
                                 )}
                               </TableCell>
-                              <TableCell className="text-center hidden sm:table-cell">
+                              <TableCell data-label="Registros hoy" className="text-center hidden sm:table-cell">
                                 <span className="text-sm font-mono">{loc.attendance_count || 0}</span>
                               </TableCell>
                               <TableCell>

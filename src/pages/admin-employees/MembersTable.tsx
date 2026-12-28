@@ -25,15 +25,16 @@ export function MembersTable({ paginatedMembers, selectedMemberIds, onToggle, on
   return (
     <>
       <div className="rounded-lg border border-border overflow-hidden">
-        <Table>
+        <Table className="table-cards">
           <TableHeader>
             <TableRow className="bg-muted/50">
-              <TableHead className="w-10">
+              <TableHead className="w-10" data-keep>
                 <Checkbox
                   checked={paginatedMembers.length > 0 && paginatedMembers.every((m) => selectedMemberIds.has(m.id))}
                   onCheckedChange={() => onToggleAll(paginatedMembers)}
                   aria-label="Seleccionar todos"
                 />
+                <span className="sm:hidden" aria-hidden="true">Seleccionar todos</span>
               </TableHead>
               <TableHead className="font-semibold">Empleado</TableHead>
               <TableHead className="font-semibold hidden sm:table-cell">Email</TableHead>
@@ -68,10 +69,10 @@ export function MembersTable({ paginatedMembers, selectedMemberIds, onToggle, on
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="text-muted-foreground hidden sm:table-cell">
+                <TableCell data-label="Email" className="text-muted-foreground hidden sm:table-cell">
                   {member.invited_email}
                 </TableCell>
-                <TableCell className="text-muted-foreground hidden lg:table-cell">
+                <TableCell data-label="Teléfono" className="text-muted-foreground hidden lg:table-cell">
                   {member.profile?.phone_number ? (
                     <div className="flex items-center gap-1">
                       <Phone className="w-3 h-3" />
@@ -82,13 +83,13 @@ export function MembersTable({ paginatedMembers, selectedMemberIds, onToggle, on
                   )}
                 </TableCell>
                 {showOrganization && (
-                  <TableCell className="hidden md:table-cell">
+                  <TableCell data-label="Organización" className="hidden md:table-cell">
                     <Badge variant="outline">{member.organization_name}</Badge>
                   </TableCell>
                 )}
-                <TableCell>{getEntryStatusBadge(member.entryStatus)}</TableCell>
-                <TableCell className="hidden sm:table-cell">{getStatusText(member.status)}</TableCell>
-                <TableCell className="text-muted-foreground hidden lg:table-cell">
+                <TableCell data-label="Estado">{getEntryStatusBadge(member.entryStatus)}</TableCell>
+                <TableCell data-label="Solicitud" className="hidden sm:table-cell">{getStatusText(member.status)}</TableCell>
+                <TableCell data-label="Fecha" className="text-muted-foreground hidden lg:table-cell">
                   {new Date(member.created_at).toLocaleDateString("es-AR")}
                 </TableCell>
                 {onRemove && (

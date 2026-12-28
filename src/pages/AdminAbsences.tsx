@@ -470,7 +470,7 @@ const AdminAbsences = () => {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table className="table-cards">
                     <TableHeader>
                       <TableRow className="bg-muted/50">
                         <TableHead className="font-semibold">Empleado</TableHead>
@@ -487,20 +487,20 @@ const AdminAbsences = () => {
                           <TableCell className="font-medium">
                             {absence.profiles?.full_name || absence.user_id.slice(0, 8)}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Fecha">
                             {format(new Date(absence.date + "T12:00:00"), "dd/MM/yyyy")}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Tipo">
                             <Badge variant="outline" className={TYPE_CONFIG[absence.type].color}>
                               {TYPE_CONFIG[absence.type].label}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Estado">
                             <Badge variant="outline" className={STATUS_CONFIG[absence.status].color}>
                               {STATUS_CONFIG[absence.status].label}
                             </Badge>
                           </TableCell>
-                          <TableCell className="max-w-[200px]">
+                          <TableCell data-label="Justificación" className="max-w-[200px]">
                             <div className="space-y-1">
                               {absence.justification && (
                                 <p className="text-sm truncate">{absence.justification}</p>

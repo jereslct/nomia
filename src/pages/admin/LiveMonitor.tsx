@@ -74,7 +74,7 @@ export function LiveMonitor({ statusFilter, setStatusFilter, isLoadingData, filt
             </div>
           ) : (
             <div className="rounded-lg border border-border overflow-hidden">
-              <Table>
+              <Table className="table-cards">
                 <TableHeader>
                   <TableRow className="bg-muted/50">
                     <TableHead className="font-semibold">Empleado</TableHead>
@@ -99,14 +99,14 @@ export function LiveMonitor({ statusFilter, setStatusFilter, isLoadingData, filt
                           <span className="font-medium">{employee.name}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="font-mono">
+                      <TableCell data-label="Entrada" className="font-mono">
                         {employee.entryTime || <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell className="font-mono hidden sm:table-cell">
+                      <TableCell data-label="Salida" className="font-mono hidden sm:table-cell">
                         {employee.exitTime || <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell>{getStatusBadge(employee.status)}</TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell data-label="Estado">{getStatusBadge(employee.status)}</TableCell>
+                      <TableCell data-label="Local" className="hidden md:table-cell">
                         <div className="flex items-center gap-1.5 text-muted-foreground">
                           <MapPin className="w-3.5 h-3.5" />
                           <span className="text-sm">{employee.location}</span>

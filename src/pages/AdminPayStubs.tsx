@@ -335,7 +335,7 @@ const AdminPayStubs = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="table-cards">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Empleado</TableHead>
@@ -356,16 +356,16 @@ const AdminPayStubs = () => {
                         <TableCell className="font-medium">
                           {stub.profiles?.full_name || "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Período">
                           {MONTH_NAMES[stub.period_month - 1]} {stub.period_year}
                         </TableCell>
-                        <TableCell
+                        <TableCell data-label="Archivo"
                           className="hidden sm:table-cell max-w-[200px] truncate"
                           title={stub.file_name}
                         >
                           {stub.file_name}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Descargado">
                           {stub.downloaded_at ? (
                             <span className="text-sm text-success">
                               {new Date(stub.downloaded_at).toLocaleDateString(
@@ -381,7 +381,7 @@ const AdminPayStubs = () => {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
+                        <TableCell data-label="Fecha subida" className="hidden md:table-cell text-sm text-muted-foreground">
                           {new Date(stub.created_at).toLocaleDateString("es-AR")}
                         </TableCell>
                         <TableCell className="text-right">

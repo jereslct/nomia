@@ -202,7 +202,7 @@ export function ReportTabs({ dailyChartData, pieData, globalStats, lctSummaries,
                 </p>
               ) : (
                 <div className="rounded-lg border border-border overflow-x-auto">
-                  <Table>
+                  <Table className="table-cards">
                     <TableHeader>
                       <TableRow className="bg-muted/50">
                         <TableHead>Empleado</TableHead>
@@ -217,11 +217,11 @@ export function ReportTabs({ dailyChartData, pieData, globalStats, lctSummaries,
                       {lctSummaries.map((item) => (
                         <TableRow key={item.summary.userId}>
                           <TableCell className="font-medium">{item.fullName}</TableCell>
-                          <TableCell className="text-right font-mono">{formatMinutesToHours(item.summary.regularMinutes)}</TableCell>
-                          <TableCell className="text-right font-mono text-warning">{formatMinutesToHours(item.summary.overtime50Minutes)}</TableCell>
-                          <TableCell className="text-right font-mono text-primary">{formatMinutesToHours(item.summary.overtime100Minutes)}</TableCell>
-                          <TableCell className="text-right font-mono">{formatMinutesToHours(item.summary.nightMinutes)}</TableCell>
-                          <TableCell className="text-center">
+                          <TableCell data-label="Normales" className="text-right font-mono">{formatMinutesToHours(item.summary.regularMinutes)}</TableCell>
+                          <TableCell data-label="Extras 50%" className="text-right font-mono text-warning">{formatMinutesToHours(item.summary.overtime50Minutes)}</TableCell>
+                          <TableCell data-label="Extras 100%" className="text-right font-mono text-primary">{formatMinutesToHours(item.summary.overtime100Minutes)}</TableCell>
+                          <TableCell data-label="Nocturnas" className="text-right font-mono">{formatMinutesToHours(item.summary.nightMinutes)}</TableCell>
+                          <TableCell data-label="Descanso <12h" className="text-center">
                             {item.summary.restViolations.length > 0 ? (
                               <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30">
                                 {item.summary.restViolations.length} alerta(s)

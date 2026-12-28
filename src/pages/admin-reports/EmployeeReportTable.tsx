@@ -88,40 +88,40 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
           ) : (
             <div className="space-y-4">
             <div className="rounded-lg border border-border overflow-hidden">
-              <Table>
+              <Table className="table-cards">
                 <TableHeader>
                   <TableRow className="bg-muted/50">
-                    <TableHead className="font-semibold cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("name")}>
+                    <TableHead className="font-semibold cursor-pointer hover:text-primary transition-colors" data-keep onClick={() => toggleSort("name")}>
                       <span className="flex items-center gap-1">
                         Empleado
                         <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
                       </span>
                     </TableHead>
-                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("totalDays")}>
+                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" data-keep onClick={() => toggleSort("totalDays")}>
                       <span className="flex items-center gap-1 justify-center">
                         Días
                         <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
                       </span>
                     </TableHead>
-                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("onTimeDays")}>
+                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" data-keep onClick={() => toggleSort("onTimeDays")}>
                       <span className="flex items-center gap-1 justify-center">
                         A tiempo
                         <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
                       </span>
                     </TableHead>
-                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("lateDays")}>
+                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" data-keep onClick={() => toggleSort("lateDays")}>
                       <span className="flex items-center gap-1 justify-center">
                         Tarde
                         <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
                       </span>
                     </TableHead>
-                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("punctualityPct")}>
+                    <TableHead className="font-semibold text-center cursor-pointer hover:text-primary transition-colors" data-keep onClick={() => toggleSort("punctualityPct")}>
                       <span className="flex items-center gap-1 justify-center">
                         Puntualidad
                         <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
                       </span>
                     </TableHead>
-                    <TableHead className="font-semibold text-right cursor-pointer hover:text-primary transition-colors" onClick={() => toggleSort("totalHours")}>
+                    <TableHead className="font-semibold text-right cursor-pointer hover:text-primary transition-colors" data-keep onClick={() => toggleSort("totalHours")}>
                       <span className="flex items-center gap-1 justify-end">
                         Horas
                         <ArrowUpDown className="w-3.5 h-3.5 opacity-50" />
@@ -133,13 +133,13 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
                   {paginatedReports.map((emp) => (
                     <TableRow key={emp.userId} className="hover:bg-muted/30">
                       <TableCell className="font-medium">{emp.name}</TableCell>
-                      <TableCell className="text-center">{emp.totalDays}</TableCell>
-                      <TableCell className="text-center">
+                      <TableCell data-label="Días" className="text-center">{emp.totalDays}</TableCell>
+                      <TableCell data-label="A tiempo" className="text-center">
                         <Badge variant="outline" className="bg-success/10 text-success border-success/30">
                           {emp.onTimeDays}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell data-label="Tarde" className="text-center">
                         {emp.lateDays > 0 ? (
                           <Badge variant="outline" className="bg-warning/10 text-warning border-warning/30">
                             {emp.lateDays}
@@ -148,7 +148,7 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
                           <span className="text-muted-foreground">0</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell data-label="Puntualidad" className="text-center">
                         <div className="flex items-center gap-2 justify-center">
                           <Progress aria-label={`Puntualidad de ${emp.name}`}
                             value={emp.punctualityPct}
@@ -157,7 +157,7 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
                           <span className="text-xs font-mono w-8">{emp.punctualityPct}%</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell data-label="Horas" className="text-right font-mono">
                         {emp.totalHours}h {emp.totalMinutes}m
                       </TableCell>
                     </TableRow>

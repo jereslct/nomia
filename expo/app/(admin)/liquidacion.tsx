@@ -56,7 +56,7 @@ export default function LiquidacionScreen() {
         supabase.from("locations").select("id").eq("organization_id", organizationId),
         supabase
           .from("attendance_records")
-          .select("id, user_id, location_id, record_type, recorded_at")
+          .select("id, user_id, location_id, record_type, recorded_at, verification_status")
           .gte("recorded_at", startIso)
           .lte("recorded_at", endIso)
           .order("recorded_at", { ascending: true })

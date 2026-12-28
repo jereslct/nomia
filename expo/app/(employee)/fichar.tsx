@@ -24,6 +24,7 @@ import {
 } from "@/lib/offlineQueue";
 import { TOUCH } from "@/components/ui";
 import { useAnnounce } from "@/components/feedback";
+import { readScanFailure } from "@/lib/scanError";
 import { theme } from "@/lib/theme";
 
 type FeedbackState =
@@ -125,25 +126,23 @@ export default function FicharScreen() {
           return;
         }
 
-        // Permanent validation error returned by Edge Function
-        const errCode = payload?.code ?? "";
-        const status = (error as { context?: { status?: number } } | null)?.context?.status;
-        const isPermanent =
-          Boolean(errCode) &&
-          errCode !== "RATE_LIMITED" &&
-          errCode !== "INTERNAL_ERROR" &&
-          status !== 503;
-
-        if (isPermanent) {
+        // Solo se guarda para después si no hubo respuesta: un rechazo no es falta de señal.
+        const failure = await readScanFailure(data, error);
+        if (failure.kind !== "offline") {
           setFeedback({
             kind: "error",
-            title: "No se pudo validar el código",
-            detail: payload?.error ?? "Verificá que sea el QR vigente de tu sucursal.",
+            title: "Tu fichada no se registró",
+            detail:
+              failure.kind === "rejected"
+                ? (failure.message ?? "Verificá que sea el QR vigente de tu sucursal.")
+                : `${failure.message ?? "El servidor no pudo registrarla."} Volvé a intentar en un momento.`,
           });
+          // Permite reintentar el mismo código enseguida.
+          if (failure.kind === "server") lastScanRef.current = { code: "", at: 0 };
           return;
         }
 
-        // Transient / offline error -> encrypt & save locally without blocking the employee
+        // Sin conexión -> encrypt & save locally without blocking the employee
         await enqueueOfflineScan({
           qr_code: code,
           desired_event: desiredEvent,

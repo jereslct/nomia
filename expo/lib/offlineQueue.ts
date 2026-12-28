@@ -1,6 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import { supabase } from "@/integrations/supabase/client";
 import { encryptedStorage } from "@/lib/cipherStorage";
+import { readScanFailure } from "@/lib/scanError";
 
 export type AttendanceEventChoice =
   | "auto"
@@ -39,20 +40,6 @@ export type RejectedClockItem = {
 const QUEUE_KEY = "nomia.offline.attendance.v1";
 const REJECTED_KEY = "nomia.offline.rejected.v1";
 const MAX_ITEMS = 50;
-
-const PERMANENT_CODES = new Set([
-  "INVALID_SIGNATURE",
-  "INVALID_FORMAT",
-  "INVALID_STRUCTURE",
-  "MODE_MISMATCH",
-  "USER_NOT_IN_ORG",
-  "OFFLINE_TOO_OLD",
-  "FUTURE_TIMESTAMP",
-  "INVALID_TIMESTAMP",
-  "QR_EXPIRED",
-  "QR_NOT_FOUND",
-  "SELF_GENERATED_QR",
-]);
 
 function backoffMs(attempts: number): number {
   const capped = Math.min(Math.max(attempts, 1), 6);
@@ -180,13 +167,10 @@ export async function flushOfflineQueue(): Promise<{
           continue;
         }
 
-        const code = payload?.code ?? "";
-        const message = payload?.error ?? error?.message ?? "Error al sincronizar";
-        const status = (error as { context?: { status?: number } } | null)?.context?.status;
-
-        const isPermanent =
-          (code && PERMANENT_CODES.has(code)) ||
-          (typeof status === "number" && status >= 400 && status < 500 && status !== 429 && status !== 401 && status !== 408);
+        const failure = await readScanFailure(data, error);
+        const code = failure.code;
+        const message = failure.message ?? error?.message ?? "No se pudo validar la fichada";
+        const isPermanent = failure.kind === "rejected";
 
         if (isPermanent) {
           nextRejected.unshift({

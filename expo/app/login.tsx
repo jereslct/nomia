@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/lib/authContext";
+import { TOUCH } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 export default function LoginScreen() {
@@ -30,7 +31,13 @@ export default function LoginScreen() {
     setSubmitting(true);
     try {
       const res = await signIn(email, password);
-      if (res.error) setError(res.error);
+      if (res.error) {
+        setError(
+          res.error === "Invalid login credentials"
+            ? "El correo o la contraseña no son correctos."
+            : res.error,
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -44,9 +51,9 @@ export default function LoginScreen() {
       >
         <View style={styles.brandBox}>
           <View style={styles.logoBadge}>
-            <Ionicons name="qr-code-outline" size={32} color={theme.onPrimary} />
+            <Ionicons aria-hidden name="qr-code-outline" size={32} color={theme.onPrimary} />
           </View>
-          <Text style={styles.brand}>Nomia</Text>
+          <Text role="heading" style={styles.brand}>Nomia</Text>
           <Text style={styles.subtitle}>
             Asistencia y recibos de tu equipo en un solo lugar
           </Text>
@@ -58,6 +65,7 @@ export default function LoginScreen() {
             style={styles.input}
             placeholder="nombre@empresa.com"
             placeholderTextColor={theme.muted}
+            aria-label="Correo electrónico"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -70,15 +78,16 @@ export default function LoginScreen() {
             style={styles.input}
             placeholder="Tu contraseña"
             placeholderTextColor={theme.muted}
+            aria-label="Contraseña"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            autoComplete="password"
+            autoComplete="current-password"
           />
 
           {error ? (
             <View style={styles.errorBox}>
-              <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
+              <Ionicons aria-hidden name="alert-circle-outline" size={16} color={theme.danger} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
@@ -127,6 +136,7 @@ const styles = StyleSheet.create({
   },
   label: { color: theme.text, fontSize: 13, fontWeight: "600", marginBottom: 6 },
   input: {
+    minHeight: TOUCH,
     backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 12,
@@ -147,6 +157,8 @@ const styles = StyleSheet.create({
   },
   errorText: { color: theme.danger, fontSize: 13, flex: 1 },
   button: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     marginTop: 18,
     backgroundColor: theme.primary,
     borderRadius: 12,

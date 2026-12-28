@@ -19,6 +19,8 @@ import {
   formatArDateTime,
   formatRecordTypeLabel,
 } from "@/lib/laborSummary";
+import { StatusBadge, TOUCH } from "@/components/ui";
+import { flagReasonLabel } from "@/lib/labels";
 import { theme } from "@/lib/theme";
 
 type LocationRow = { id: string; name: string; is_active: boolean };
@@ -213,11 +215,11 @@ export default function HoyScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Hoy en mi local</Text>
+            <Text role="heading" style={styles.title}>Hoy en mi local</Text>
             <Text style={styles.subtitle}>Estado en tiempo real de tus sucursales</Text>
           </View>
           <Pressable accessibilityRole="button" style={styles.switchBtn} onPress={() => setViewAsEmployee(true)}>
-            <Ionicons name="qr-code-outline" size={16} color={theme.primary} />
+            <Ionicons aria-hidden name="qr-code-outline" size={16} color={theme.primary} />
             <Text style={styles.switchBtnText}>Fichar</Text>
           </Pressable>
         </View>
@@ -227,18 +229,12 @@ export default function HoyScreen() {
         ) : (
           <>
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Semáforo de apertura</Text>
+              <Text role="heading" style={styles.sectionTitle}>Aperturas de hoy</Text>
               {branchStatus.length === 0 ? (
                 <Text style={styles.empty}>No hay sucursales activas configuradas.</Text>
               ) : (
                 branchStatus.map(({ loc, activeCount, pausedCount, opened }) => (
                   <View key={loc.id} style={styles.card}>
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: opened ? theme.success : theme.warning },
-                      ]}
-                    />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.cardTitle}>{loc.name}</Text>
                       <Text style={styles.cardMeta}>
@@ -247,6 +243,10 @@ export default function HoyScreen() {
                           : "Sin aperturas registradas hoy"}
                       </Text>
                     </View>
+                    <StatusBadge
+                      tone={opened ? "success" : "pending"}
+                      label={opened ? "Abierto" : "Sin abrir"}
+                    />
                   </View>
                 ))
               )}
@@ -254,7 +254,7 @@ export default function HoyScreen() {
 
             {flagged.length > 0 || forgotten.length > 0 ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: theme.warning }]}>
+                <Text role="heading" style={[styles.sectionTitle, { color: theme.warning }]}>
                   Alertas para resolver ({flagged.length + forgotten.length})
                 </Text>
 
@@ -266,12 +266,13 @@ export default function HoyScreen() {
                       </Text>
                       <Text style={styles.cardMeta}>
                         {formatArDateTime(rec.recorded_at)} hs ·{" "}
-                        {rec.flag_reason ?? "Requiere visado"}
+                        {rec.flag_reason ? flagReasonLabel(rec.flag_reason) : "Para revisar"}
                       </Text>
                     </View>
                     <View style={styles.actionRow}>
                       <Pressable accessibilityRole="button"
                         style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
+                        aria-label={`Aprobar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
                         onPress={() => reviewFlagged(rec, true)}
                       >
                         <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
@@ -280,6 +281,7 @@ export default function HoyScreen() {
                       </Pressable>
                       <Pressable accessibilityRole="button"
                         style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
+                        aria-label={`Rechazar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
                         onPress={() => reviewFlagged(rec, false)}
                       >
                         <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
@@ -302,6 +304,7 @@ export default function HoyScreen() {
                     </View>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.primarySoft }]}
+                      aria-label={`Cerrar salida de ${names[rec.user_id] ?? "Empleado"}`}
                       onPress={() => closeForgottenExit(rec)}
                     >
                       <Text style={{ color: theme.primary, fontWeight: "700", fontSize: 12 }}>
@@ -314,13 +317,13 @@ export default function HoyScreen() {
             ) : null}
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Movimientos de hoy ({todayRecords.length})</Text>
+              <Text role="heading" style={styles.sectionTitle}>Movimientos de hoy ({todayRecords.length})</Text>
               {todayRecords.length === 0 ? (
                 <Text style={styles.empty}>Aún no hubo fichadas en el día de hoy.</Text>
               ) : (
                 todayRecords.slice(0, 30).map((rec) => (
                   <View key={rec.id} style={styles.card}>
-                    <Ionicons
+                    <Ionicons aria-hidden
                       name={
                         rec.record_type === "entrada"
                           ? "log-in-outline"
@@ -359,6 +362,8 @@ const styles = StyleSheet.create({
   title: { color: theme.text, fontSize: 23, fontWeight: "800" },
   subtitle: { color: theme.muted, fontSize: 13, marginTop: 2 },
   switchBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -387,11 +392,12 @@ const styles = StyleSheet.create({
     padding: 13,
     gap: 10,
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
   cardTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   cardMeta: { color: theme.muted, fontSize: 12, marginTop: 2 },
   actionRow: { flexDirection: "row", gap: 8 },
   actionBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,

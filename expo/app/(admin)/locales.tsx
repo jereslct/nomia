@@ -23,6 +23,8 @@ import {
 } from "@/lib/biometrics";
 import { readForegroundGpsOnce } from "@/lib/foregroundGps";
 import { formatArDateTime } from "@/lib/laborSummary";
+import { SectionTabs, TOUCH } from "@/components/ui";
+import { auditLabel } from "@/lib/labels";
 import { theme } from "@/lib/theme";
 
 type Section = "sucursales" | "turnos" | "auditoria" | "cuenta";
@@ -145,7 +147,7 @@ export default function LocalesScreen() {
   const saveBranchGps = async (loc: LocRow) => {
     const fix = await readForegroundGpsOnce(5000);
     if (!fix) {
-      Alert.alert("Sin GPS", "Activá ubicación en primer plano para fijar las coordenadas de este local.");
+      Alert.alert("Sin GPS", "Activá la ubicación del teléfono para guardar dónde está este local.");
       return;
     }
     const { error } = await supabase
@@ -154,7 +156,7 @@ export default function LocalesScreen() {
       .eq("id", loc.id);
     if (error) Alert.alert("Error", error.message);
     else {
-      Alert.alert("Ubicación fijada", "Coordenadas de geocerco actualizadas.");
+      Alert.alert("Ubicación fijada", "Guardamos la ubicación de este local.");
       loadAll();
     }
   };
@@ -200,21 +202,9 @@ export default function LocalesScreen() {
           />
         }
       >
-        <Text style={styles.title}>Locales y Ajustes</Text>
+        <Text role="heading" style={styles.title}>Locales y Ajustes</Text>
 
-        <View style={styles.tabRow}>
-          {tabs.map((t) => (
-            <Pressable accessibilityRole="button"
-              key={t.id}
-              style={[styles.tab, section === t.id && styles.tabActive]}
-              onPress={() => setSection(t.id)}
-            >
-              <Text style={[styles.tabText, section === t.id && styles.tabTextActive]}>
-                {t.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SectionTabs label="Secciones de locales" tabs={tabs} value={section} onChange={setSection} />
 
         {loading ? (
           <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
@@ -226,6 +216,7 @@ export default function LocalesScreen() {
                 style={styles.input}
                 placeholder="Ej. Local Palermo"
                 placeholderTextColor={theme.muted}
+                aria-label="Nombre de la sucursal"
                 value={newLocName}
                 onChangeText={setNewLocName}
               />
@@ -244,10 +235,10 @@ export default function LocalesScreen() {
                     : "QR Dinámico Rotativo"}
                 </Text>
                 <View style={styles.actionRow}>
-                  <Pressable accessibilityRole="button" style={styles.smallBtn} onPress={() => toggleMode(loc)}>
+                  <Pressable accessibilityRole="button" style={styles.smallBtn} aria-label={`Cambiar modo de ${loc.name}`} onPress={() => toggleMode(loc)}>
                     <Text style={styles.smallBtnText}>Cambiar modo</Text>
                   </Pressable>
-                  <Pressable accessibilityRole="button" style={styles.smallBtn} onPress={() => saveBranchGps(loc)}>
+                  <Pressable accessibilityRole="button" style={styles.smallBtn} aria-label={`Fijar GPS aquí para ${loc.name}`} onPress={() => saveBranchGps(loc)}>
                     <Text style={styles.smallBtnText}>Fijar GPS aquí</Text>
                   </Pressable>
                 </View>
@@ -276,7 +267,7 @@ export default function LocalesScreen() {
             ) : (
               audits.map((a) => (
                 <View key={a.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>{a.action ?? a.event ?? "Evento"}</Text>
+                  <Text style={styles.cardTitle}>{auditLabel(a.action ?? a.event ?? "Evento")}</Text>
                   <Text style={styles.cardMeta}>
                     {formatArDateTime(a.created_at)} hs · {a.reason ?? ""}
                   </Text>
@@ -291,6 +282,7 @@ export default function LocalesScreen() {
               <View style={styles.switchRow}>
                 <Text style={styles.cardMeta}>Bloqueo biométrico rápido</Text>
                 <Switch
+                  aria-label="Bloqueo biométrico rápido"
                   value={bioOn}
                   onValueChange={async (v) => {
                     setBioOn(v);
@@ -316,17 +308,22 @@ export default function LocalesScreen() {
                 setDeleteModal(true);
               }}
             >
-              <Ionicons name="trash-outline" size={18} color={theme.danger} />
+              <Ionicons aria-hidden name="trash-outline" size={18} color={theme.danger} />
               <Text style={styles.dangerBtnText}>Eliminar mi cuenta</Text>
             </Pressable>
           </View>
         )}
       </ScrollView>
 
-      <Modal visible={deleteModal} transparent animationType="fade">
+      <Modal
+        visible={deleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteModal(false)}
+      >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Eliminar cuenta</Text>
+          <View style={styles.modalCard} role="dialog" aria-modal aria-label="Eliminar cuenta">
+            <Text role="heading" style={styles.modalTitle}>Eliminar cuenta</Text>
             <Text style={styles.cardMeta}>
               Si tenés empleados activos, primero desvinculalos desde Equipo. Escribí ELIMINAR para confirmar.
             </Text>
@@ -334,6 +331,7 @@ export default function LocalesScreen() {
               style={styles.input}
               placeholder="ELIMINAR"
               placeholderTextColor={theme.muted}
+              aria-label="Escribí ELIMINAR para confirmar"
               value={deleteWord}
               onChangeText={setDeleteWord}
               autoCapitalize="characters"
@@ -361,18 +359,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
   scroll: { padding: 18, gap: 14 },
   title: { color: theme.text, fontSize: 23, fontWeight: "800" },
-  tabRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tab: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.border,
-  },
-  tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: theme.onPrimary, fontWeight: "700" },
   list: { gap: 10 },
   card: {
     backgroundColor: theme.card,
@@ -385,6 +371,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: theme.text, fontSize: 15, fontWeight: "700" },
   cardMeta: { color: theme.muted, fontSize: 13, lineHeight: 18 },
   input: {
+    minHeight: TOUCH,
     backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
@@ -395,6 +382,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   btn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 12,
@@ -403,6 +392,8 @@ const styles = StyleSheet.create({
   btnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   actionRow: { flexDirection: "row", gap: 8 },
   smallBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.surface,
     borderRadius: 8,
     paddingHorizontal: 12,
@@ -415,6 +406,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   secondaryBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.surface,
     borderRadius: 12,
     paddingVertical: 13,
@@ -422,9 +415,10 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { color: theme.text, fontWeight: "600", fontSize: 14 },
   dangerBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     gap: 8,
     backgroundColor: theme.dangerSoft,
     borderColor: theme.danger,
@@ -453,6 +447,8 @@ const styles = StyleSheet.create({
   },
   modalTitle: { color: theme.danger, fontSize: 18, fontWeight: "800" },
   confirmDeleteBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.dangerSolid,
     borderRadius: 12,
     paddingVertical: 13,

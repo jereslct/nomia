@@ -17,7 +17,7 @@ export default function EmployeeTabsLayout() {
         },
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
       }}
     >
       <Tabs.Screen
@@ -25,7 +25,7 @@ export default function EmployeeTabsLayout() {
         options={{
           title: "Fichar",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="qr-code-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="qr-code-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -34,7 +34,7 @@ export default function EmployeeTabsLayout() {
         options={{
           title: "Mis Horas",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="time-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -43,7 +43,7 @@ export default function EmployeeTabsLayout() {
         options={{
           title: "Mi Carpeta",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="folder-open-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="folder-open-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -52,7 +52,7 @@ export default function EmployeeTabsLayout() {
         options={{
           title: "Perfil",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="person-outline" size={size} color={String(color)} />
           ),
         }}
       />

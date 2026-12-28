@@ -19,6 +19,7 @@ import {
   isBiometricEnabled,
   setBiometricEnabled,
 } from "@/lib/biometrics";
+import { TOUCH } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 export default function PerfilScreen() {
@@ -112,7 +113,7 @@ export default function PerfilScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Mi Perfil</Text>
+        <Text role="heading" style={styles.title}>Mi Perfil</Text>
 
         <View style={styles.card}>
           <Text style={styles.label}>Correo</Text>
@@ -121,6 +122,7 @@ export default function PerfilScreen() {
           <Text style={styles.label}>Nombre completo</Text>
           <TextInput
             style={styles.input}
+            aria-label="Nombre completo"
             value={fullName}
             onChangeText={setFullName}
             placeholder="Tu nombre"
@@ -130,6 +132,7 @@ export default function PerfilScreen() {
           <Text style={styles.label}>Teléfono</Text>
           <TextInput
             style={styles.input}
+            aria-label="Teléfono"
             value={phone}
             onChangeText={setPhone}
             placeholder="+54 9 11 ..."
@@ -153,6 +156,7 @@ export default function PerfilScreen() {
               </Text>
             </View>
             <Switch
+              aria-label={`Bloqueo con ${bioLabel}`}
               value={bioOn}
               onValueChange={toggleBiometric}
               disabled={!bioAvailable}
@@ -166,7 +170,7 @@ export default function PerfilScreen() {
 
         <View style={styles.card}>
           <View style={styles.iconHeading}>
-            <Ionicons name="shield-checkmark" size={20} color={theme.success} />
+            <Ionicons aria-hidden name="shield-checkmark" size={20} color={theme.success} />
             <Text style={styles.cardTitle}>Tu privacidad (Ley 25.326)</Text>
           </View>
           <Text style={styles.muted}>
@@ -197,15 +201,20 @@ export default function PerfilScreen() {
             setDeleteModal(true);
           }}
         >
-          <Ionicons name="trash-outline" size={18} color={theme.danger} />
+          <Ionicons aria-hidden name="trash-outline" size={18} color={theme.danger} />
           <Text style={styles.dangerBtnText}>Eliminar mi cuenta</Text>
         </Pressable>
       </ScrollView>
 
-      <Modal visible={deleteModal} transparent animationType="fade">
+      <Modal
+        visible={deleteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDeleteModal(false)}
+      >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Eliminar cuenta</Text>
+          <View style={styles.modalCard} role="dialog" aria-modal aria-label="Eliminar cuenta">
+            <Text role="heading" style={styles.modalTitle}>Eliminar cuenta</Text>
             <Text style={styles.muted}>
               Esta acción elimina tu cuenta de forma permanente y no se puede deshacer. Escribí ELIMINAR para confirmar.
             </Text>
@@ -213,6 +222,7 @@ export default function PerfilScreen() {
               style={styles.input}
               placeholder="ELIMINAR"
               placeholderTextColor={theme.muted}
+              aria-label="Escribí ELIMINAR para confirmar"
               value={deleteWord}
               onChangeText={setDeleteWord}
               autoCapitalize="characters"
@@ -254,6 +264,7 @@ const styles = StyleSheet.create({
   readonly: { color: theme.text, fontSize: 14, opacity: 0.8 },
   muted: { color: theme.muted, fontSize: 13, lineHeight: 18 },
   input: {
+    minHeight: TOUCH,
     backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
@@ -265,6 +276,8 @@ const styles = StyleSheet.create({
   },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   primaryBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 13,
@@ -273,6 +286,8 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 15 },
   secondaryBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.surface,
     borderRadius: 12,
     paddingVertical: 13,
@@ -280,9 +295,10 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { color: theme.text, fontWeight: "600", fontSize: 14 },
   dangerBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     gap: 8,
     backgroundColor: theme.dangerSoft,
     borderColor: theme.danger,
@@ -311,6 +327,8 @@ const styles = StyleSheet.create({
   modalTitle: { color: theme.danger, fontSize: 18, fontWeight: "800" },
   modalActions: { flexDirection: "row", gap: 10 },
   confirmDeleteBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.dangerSolid,
     borderRadius: 12,
     paddingVertical: 13,

@@ -5,7 +5,7 @@ import { theme } from "@/lib/theme";
 export default function IndexScreen() {
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={theme.primary} />
+      <ActivityIndicator size="large" color={theme.primary} aria-label="Cargando" />
     </View>
   );
 }

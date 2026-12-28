@@ -55,7 +55,7 @@ function AppGate() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <ActivityIndicator size="large" color={theme.primary} aria-label="Cargando Nomia" />
         <Text style={styles.loadingText}>Cargando Nomia...</Text>
       </View>
     );
@@ -102,7 +102,7 @@ function AppGate() {
     <View style={styles.container}>
       {user && pendingOfflineCount > 0 ? (
         <SafeAreaView edges={["top"]} style={styles.bannerWrap}>
-          <Pressable accessibilityRole="button" style={styles.banner} onPress={() => syncOfflineNow()}>
+          <Pressable accessibilityRole="button" aria-live="polite" style={styles.banner} onPress={() => syncOfflineNow()}>
             <Ionicons aria-hidden
               name={syncingOffline ? "sync-outline" : "cloud-offline-outline"}
               size={16}

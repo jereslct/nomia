@@ -20,6 +20,7 @@ import {
   setBiometricEnabled,
 } from "@/lib/biometrics";
 import { TOUCH } from "@/components/ui";
+import { ActionButton, functionErrorMessage, Notice, type NoticeMessage } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 export default function PerfilScreen() {
@@ -31,6 +32,8 @@ export default function PerfilScreen() {
   const [bioOn, setBioOn] = useState(false);
   const [consentSaved, setConsentSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<NoticeMessage>(null);
+  const [consentNotice, setConsentNotice] = useState<NoticeMessage>(null);
 
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteWord, setDeleteWord] = useState("");
@@ -51,6 +54,7 @@ export default function PerfilScreen() {
 
   const saveProfile = async () => {
     if (!user) return;
+    setProfileNotice(null);
     setSaving(true);
     try {
       const { error } = await supabase
@@ -58,10 +62,10 @@ export default function PerfilScreen() {
         .update({ full_name: fullName.trim(), phone_number: phone.trim() || null })
         .eq("user_id", user.id);
       if (error) {
-        Alert.alert("Error", error.message);
+        setProfileNotice({ tone: "error", text: `No se pudo guardar. ${error.message}` });
       } else {
         await refreshProfile();
-        Alert.alert("Guardado", "Tus datos fueron actualizados.");
+        setProfileNotice({ tone: "success", text: "Guardamos tus datos." });
       }
     } finally {
       setSaving(false);
@@ -82,9 +86,9 @@ export default function PerfilScreen() {
     });
     if (!error || error.code === "23505") {
       setConsentSaved(true);
-      Alert.alert("Consentimiento registrado", "Gracias. Quedó constancia según Ley 25.326.");
+      setConsentNotice({ tone: "success", text: "Gracias. Quedó constancia según la Ley 25.326." });
     } else {
-      Alert.alert("Aviso", "Tu consentimiento ya está cubierto por la política vigente.");
+      setConsentNotice({ tone: "error", text: "No pudimos registrarlo. Revisá tu conexión e intentá de nuevo." });
     }
   };
 
@@ -97,10 +101,7 @@ export default function PerfilScreen() {
       });
       const payload = data as { success?: boolean; error?: string } | null;
       if (error || !payload?.success) {
-        Alert.alert(
-          "No se pudo eliminar",
-          payload?.error ?? error?.message ?? "Intentá nuevamente.",
-        );
+        Alert.alert("No se pudo eliminar", await functionErrorMessage(data, error));
         return;
       }
       setDeleteModal(false);
@@ -140,9 +141,14 @@ export default function PerfilScreen() {
             keyboardType="phone-pad"
           />
 
-          <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={saveProfile} disabled={saving}>
-            <Text style={styles.primaryBtnText}>{saving ? "Guardando..." : "Guardar cambios"}</Text>
-          </Pressable>
+          <ActionButton
+            style={styles.primaryBtn}
+            onPress={saveProfile}
+            disabled={saving}
+            label="Guardar cambios"
+            textStyle={styles.primaryBtnText}
+          />
+          <Notice notice={profileNotice} />
         </View>
 
         <View style={styles.card}>
@@ -188,6 +194,7 @@ export default function PerfilScreen() {
               {consentSaved ? "Consentimiento registrado" : "Confirmar lectura de privacidad"}
             </Text>
           </Pressable>
+          <Notice notice={consentNotice} />
         </View>
 
         <Pressable accessibilityRole="button" style={styles.secondaryBtn} onPress={() => signOut()}>
@@ -231,13 +238,13 @@ export default function PerfilScreen() {
               <Pressable accessibilityRole="button" style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
                 <Text style={styles.secondaryBtnText}>Cancelar</Text>
               </Pressable>
-              <Pressable accessibilityRole="button"
+              <ActionButton
                 style={[styles.confirmDeleteBtn, { flex: 1 }]}
                 onPress={handleDeleteAccount}
                 disabled={deleting || deleteWord.trim().toUpperCase() !== "ELIMINAR"}
-              >
-                <Text style={styles.confirmDeleteText}>{deleting ? "Eliminando..." : "Eliminar"}</Text>
-              </Pressable>
+                label="Eliminar"
+                textStyle={styles.confirmDeleteText}
+              />
             </View>
           </View>
         </View>

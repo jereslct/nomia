@@ -1,9 +1,13 @@
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "@/lib/theme";
 
 export default function AdminTabsLayout() {
+  // Con alto fijo, la barra no suma sola el margen del indicador de inicio del teléfono.
+  const { bottom } = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -11,8 +15,8 @@ export default function AdminTabsLayout() {
         tabBarStyle: {
           backgroundColor: theme.card,
           borderTopColor: theme.border,
-          height: 66,
-          paddingBottom: 8,
+          height: 72 + bottom,
+          paddingBottom: 8 + bottom,
           paddingTop: 6,
         },
         tabBarActiveTintColor: theme.primary,

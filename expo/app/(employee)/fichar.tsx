@@ -23,6 +23,7 @@ import {
   enqueueOfflineScan,
 } from "@/lib/offlineQueue";
 import { TOUCH } from "@/components/ui";
+import { useAnnounce } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type FeedbackState =
@@ -52,6 +53,7 @@ export default function FicharScreen() {
   const [processing, setProcessing] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [manualCode, setManualCode] = useState("");
+  useAnnounce(processing ? "Registrando fichada" : feedback ? `${feedback.title}. ${feedback.detail}` : null);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
   const processQrCode = useCallback(
@@ -223,7 +225,7 @@ export default function FicharScreen() {
               </Text>
             </View>
           ) : !permission ? (
-            <ActivityIndicator color={theme.primary} />
+            <ActivityIndicator color={theme.primary} aria-label="Cargando la cámara" />
           ) : !permission.granted ? (
             <View style={styles.permissionBox}>
               <Ionicons aria-hidden name="camera-outline" size={48} color={theme.primary} />
@@ -254,39 +256,41 @@ export default function FicharScreen() {
           ) : null}
         </View>
 
-        {feedback ? (
-          <View
-            style={[
-              styles.feedbackCard,
-              feedback.kind === "verified" && { backgroundColor: theme.successSoft, borderColor: theme.success },
-              feedback.kind === "flagged" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
-              feedback.kind === "offline" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
-              feedback.kind === "error" && { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
-            ]}
-          >
-            <Ionicons aria-hidden
-              name={
-                feedback.kind === "verified"
-                  ? "checkmark-circle"
-                  : feedback.kind === "error"
-                    ? "close-circle"
-                    : "alert-circle"
-              }
-              size={24}
-              color={
-                feedback.kind === "verified"
-                  ? theme.success
-                  : feedback.kind === "error"
-                    ? theme.danger
-                    : theme.warning
-              }
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.feedbackTitle}>{feedback.title}</Text>
-              <Text style={styles.feedbackDetail}>{feedback.detail}</Text>
+        <View aria-live="assertive" style={feedback ? null : styles.detached}>
+          {feedback ? (
+            <View
+              style={[
+                styles.feedbackCard,
+                feedback.kind === "verified" && { backgroundColor: theme.successSoft, borderColor: theme.success },
+                feedback.kind === "flagged" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
+                feedback.kind === "offline" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
+                feedback.kind === "error" && { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
+              ]}
+            >
+              <Ionicons aria-hidden
+                name={
+                  feedback.kind === "verified"
+                    ? "checkmark-circle"
+                    : feedback.kind === "error"
+                      ? "close-circle"
+                      : "alert-circle"
+                }
+                size={40}
+                color={
+                  feedback.kind === "verified"
+                    ? theme.success
+                    : feedback.kind === "error"
+                      ? theme.danger
+                      : theme.warning
+                }
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.feedbackTitle}>{feedback.title}</Text>
+                <Text style={styles.feedbackDetail}>{feedback.detail}</Text>
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
 
         <View style={styles.privacyNote}>
           <Ionicons aria-hidden name="shield-checkmark-outline" size={16} color={theme.success} />
@@ -308,7 +312,8 @@ export default function FicharScreen() {
               autoCapitalize="none"
             />
             <Pressable accessibilityRole="button"
-              style={styles.manualBtn}
+              style={[styles.manualBtn, (processing || !manualCode.trim()) && { opacity: 0.6 }]}
+              aria-disabled={processing || !manualCode.trim()}
               onPress={() => processQrCode(manualCode)}
               disabled={processing || !manualCode.trim()}
             >
@@ -401,8 +406,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  feedbackTitle: { color: theme.text, fontWeight: "700", fontSize: 15 },
-  feedbackDetail: { color: theme.text, opacity: 0.9, fontSize: 13, marginTop: 2 },
+  feedbackTitle: { color: theme.text, fontWeight: "800", fontSize: 22 },
+  feedbackDetail: { color: theme.text, fontSize: 16, marginTop: 4 },
+  detached: { position: "absolute" },
   privacyNote: {
     flexDirection: "row",
     alignItems: "center",

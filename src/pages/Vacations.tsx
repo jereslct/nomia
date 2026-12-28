@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -58,6 +59,7 @@ const Vacations = () => {
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [dateError, setDateError] = useState("");
 
   const daysCount = useMemo(() => countWorkingDays(startDate, endDate), [startDate, endDate]);
 
@@ -69,13 +71,14 @@ const Vacations = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!startDate || !endDate || daysCount <= 0) {
-      toast({ title: "Error", description: "Seleccioná fechas válidas", variant: "destructive" });
+      setDateError("Seleccioná fechas válidas");
       return;
     }
     if (daysCount > remaining) {
-      toast({ title: "Error", description: "No tenés suficientes días disponibles", variant: "destructive" });
+      setDateError("No tenés suficientes días disponibles");
       return;
     }
+    setDateError("");
 
     setSubmitting(true);
     const { error } = await requestVacation({
@@ -181,7 +184,7 @@ const Vacations = () => {
                     id="startDate"
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => { setStartDate(e.target.value); setDateError(""); }}
                     min={new Date().toISOString().split("T")[0]}
                     required
                   />
@@ -192,7 +195,7 @@ const Vacations = () => {
                     id="endDate"
                     type="date"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(e) => { setEndDate(e.target.value); setDateError(""); }}
                     min={startDate || new Date().toISOString().split("T")[0]}
                     required
                   />
@@ -215,6 +218,8 @@ const Vacations = () => {
                   rows={3}
                 />
               </div>
+
+              <FieldError id="vacation-dates" message={dateError} />
 
               <Button type="submit" className="w-full" disabled={submitting || daysCount <= 0}>
                 {submitting ? (

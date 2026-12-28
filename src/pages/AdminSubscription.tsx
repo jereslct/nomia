@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -72,6 +73,7 @@ const AdminSubscription = () => {
 
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [payerEmail, setPayerEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [activeEmployeesCount, setActiveEmployeesCount] = useState(0);
   const [subscription, setSubscription] = useState<SubscriptionRow | null>(null);
   const [loadingSub, setLoadingSub] = useState(true);
@@ -142,6 +144,7 @@ const AdminSubscription = () => {
 
   const handleSubscribe = async (planCode: PlanCode) => {
     if (!organizationId || !payerEmail.trim()) {
+      setEmailError(payerEmail.trim() ? "" : "Completá el email de pago");
       toast({
         title: "Completá el email de pago",
         description: "Necesitamos el correo asociado a tu cuenta de Mercado Pago.",
@@ -303,11 +306,13 @@ const AdminSubscription = () => {
                 <Label htmlFor="mp-payer-email">Email de tu cuenta de Mercado Pago</Label>
                 <Input
                   id="mp-payer-email"
+                  {...fieldA11y("mp-payer-email", emailError)}
                   type="email"
                   value={payerEmail}
-                  onChange={(e) => setPayerEmail(e.target.value)}
+                  onChange={(e) => { setPayerEmail(e.target.value); setEmailError(""); }}
                   placeholder="dueno@tucomercio.com"
                 />
+                <FieldError id="mp-payer-email" message={emailError} />
               </div>
               <div className="flex items-center gap-2">
                 <Button

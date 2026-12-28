@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export function BulkInviteDialog({ selectedOrg, userId, onDone }: Props) {
   const [bulkInviteDialogOpen, setBulkInviteDialogOpen] = useState(false);
   const [bulkCsvText, setBulkCsvText] = useState("");
   const [isBulkInviting, setIsBulkInviting] = useState(false);
+  const [listError, setListError] = useState("");
 
   const handleBulkInviteCSV = async () => {
     if (!userId) return;
@@ -26,9 +28,10 @@ export function BulkInviteDialog({ selectedOrg, userId, onDone }: Props) {
       try { emailSchema.parse(line); return true; } catch { return false; }
     });
     if (validEmails.length === 0) {
-      toast({ title: "Error", description: "No se encontraron correos válidos.", variant: "destructive" });
+      setListError("No se encontraron correos válidos.");
       return;
     }
+    setListError("");
     setIsBulkInviting(true);
     let successCount = 0;
     let skipCount = 0;
@@ -90,12 +93,14 @@ export function BulkInviteDialog({ selectedOrg, userId, onDone }: Props) {
           <Label htmlFor="bulkEmails">Correos electrónicos</Label>
           <textarea
             id="bulkEmails"
+                {...fieldA11y("bulkEmails", listError)}
             className="w-full h-32 p-3 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
             placeholder={"empleado1@email.com\nempleado2@email.com\nempleado3@email.com"}
             value={bulkCsvText}
-            onChange={(e) => setBulkCsvText(e.target.value)}
+            onChange={(e) => { setBulkCsvText(e.target.value); setListError(""); }}
           />
-          <p className="text-xs text-muted-foreground">
+          <FieldError id="bulkEmails" message={listError} />
+              <p className="text-xs text-muted-foreground">
             {bulkCsvText.split(/[\n,;]+/).filter((l) => l.trim()).length} correo(s) detectados
           </p>
         </div>

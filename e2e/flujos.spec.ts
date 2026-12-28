@@ -59,6 +59,8 @@ test("alta: crea un empleado con los datos del formulario", async ({ page, backe
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Crear empleado" }).click();
   await expect(dialog.getByText("Ingresá el nombre completo.")).toBeVisible();
+  await expect(dialog.getByLabel("Nombre completo")).toHaveAttribute("aria-invalid", "true");
+  await expect(dialog.getByText("La contraseña debe tener al menos 8 caracteres.")).toBeVisible();
   expect(backend.calls.some((c) => c.path === "/functions/v1/create-employee")).toBe(false);
 
   await dialog.getByLabel("Nombre completo").fill("Gina Prueba");

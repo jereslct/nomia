@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ const AdminShifts = () => {
   const [formData, setFormData] = useState<WorkShiftInput>(defaultShiftInput);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [shiftToDelete, setShiftToDelete] = useState<WorkShift | null>(null);
+  const [formErrors, setFormErrors] = useState<{ name?: string; days?: string }>({});
 
   useEffect(() => {
     if (!authLoading && (!user || !isAdmin)) {
@@ -84,6 +86,7 @@ const AdminShifts = () => {
   }, [error, toast, clearError]);
 
   const openCreateDialog = () => {
+    setFormErrors({});
     setEditingShift(null);
     setFormData({
       ...defaultShiftInput,
@@ -93,6 +96,7 @@ const AdminShifts = () => {
   };
 
   const openEditDialog = (shift: WorkShift) => {
+    setFormErrors({});
     setEditingShift(shift);
     setFormData({
       name: shift.name,
@@ -121,14 +125,12 @@ const AdminShifts = () => {
   };
 
   const handleSave = async () => {
-    if (!formData.name.trim()) {
-      toast({ title: "Error", description: "El nombre del turno es obligatorio", variant: "destructive" });
-      return;
-    }
-    if (formData.active_days.length === 0) {
-      toast({ title: "Error", description: "Seleccioná al menos un día activo", variant: "destructive" });
-      return;
-    }
+    const errors = {
+      name: formData.name.trim() ? undefined : "El nombre del turno es obligatorio",
+      days: formData.active_days.length ? undefined : "Seleccioná al menos un día activo",
+    };
+    setFormErrors(errors);
+    if (errors.name || errors.days) return;
 
     const input: WorkShiftInput = {
       ...formData,
@@ -298,7 +300,7 @@ const AdminShifts = () => {
       </main>
 
       {/* Create / Edit Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); setFormErrors({}); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editingShift ? "Editar Turno" : "Nuevo Turno"}</DialogTitle>
@@ -314,6 +316,7 @@ const AdminShifts = () => {
               <Label htmlFor="shift-name">Nombre del turno</Label>
               <Input
                 id="shift-name"
+                {...fieldA11y("shift-name", formErrors.name)}
                 placeholder="Ej: Turno Mañana, Jornada Completa..."
                 value={formData.name}
                 onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
@@ -380,6 +383,7 @@ const AdminShifts = () => {
 
             <div className="space-y-3">
               <Label>Días laborables</Label>
+              <FieldError id="shift-days" message={formErrors.days} />
               <div className="flex gap-2 flex-wrap">
                 {DAY_LABELS.map(day => {
                   const isActive = formData.active_days.includes(day.value);

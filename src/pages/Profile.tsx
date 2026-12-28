@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -521,6 +522,7 @@ const Profile = () => {
                 type="password"
                 placeholder="Mínimo 6 caracteres"
                 value={newPassword}
+                {...fieldA11y("password", passwordError)}
                 onChange={(e) => { setNewPassword(e.target.value); setPasswordError(""); }}
               />
             </div>
@@ -531,10 +533,11 @@ const Profile = () => {
                 type="password"
                 placeholder="Repite la nueva contraseña"
                 value={confirmPassword}
+                {...fieldA11y("password", passwordError)}
                 onChange={(e) => { setConfirmPassword(e.target.value); setPasswordError(""); }}
               />
             </div>
-            {passwordError && <p className="text-sm text-destructive">{passwordError}</p>}
+            <FieldError id="password" message={passwordError} />
             <Button onClick={handleChangePassword} disabled={isChangingPassword || !newPassword || !confirmPassword} variant="outline" className="w-full">
               {isChangingPassword ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Cambiando...</> : <><KeyRound className="w-4 h-4 mr-2" /> Cambiar Contraseña</>}
             </Button>

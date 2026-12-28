@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,9 +27,10 @@ interface Props {
   setManualLocationId: (value: string) => void;
   handleManualRecord: () => void;
   isSubmittingManual: boolean;
+  manualError: string;
 }
 
-export function ManualRecordDialog({ manualDialogOpen, setManualDialogOpen, allOrgs, manualOrgFilter, setManualOrgFilter, manualUserId, setManualUserId, filteredManualEmployees, manualRecordType, setManualRecordType, manualDate, setManualDate, manualTime, setManualTime, locations, manualLocationId, setManualLocationId, handleManualRecord, isSubmittingManual }: Props) {
+export function ManualRecordDialog({ manualDialogOpen, setManualDialogOpen, allOrgs, manualOrgFilter, setManualOrgFilter, manualUserId, setManualUserId, filteredManualEmployees, manualRecordType, setManualRecordType, manualDate, setManualDate, manualTime, setManualTime, locations, manualLocationId, setManualLocationId, handleManualRecord, isSubmittingManual, manualError }: Props) {
   return (
     <>
       {/* Manual Registration Dialog */}
@@ -107,6 +109,7 @@ export function ManualRecordDialog({ manualDialogOpen, setManualDialogOpen, allO
                 <Label htmlFor="manual-date">Fecha</Label>
                 <Input
                   id="manual-date"
+                    {...fieldA11y("manual", manualError && !manualDate ? manualError : "")}
                   type="date"
                   value={manualDate}
                   onChange={(e) => setManualDate(e.target.value)}
@@ -116,6 +119,7 @@ export function ManualRecordDialog({ manualDialogOpen, setManualDialogOpen, allO
                 <Label htmlFor="manual-time">Hora</Label>
                 <Input
                   id="manual-time"
+                    {...fieldA11y("manual", manualError && !manualTime ? manualError : "")}
                   type="time"
                   value={manualTime}
                   onChange={(e) => setManualTime(e.target.value)}
@@ -141,6 +145,7 @@ export function ManualRecordDialog({ manualDialogOpen, setManualDialogOpen, allO
               </div>
             )}
           </div>
+          <FieldError id="manual" message={manualError} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setManualDialogOpen(false)}>
               Cancelar

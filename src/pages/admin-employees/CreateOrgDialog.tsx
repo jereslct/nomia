@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -88,6 +89,7 @@ export function CreateOrgDialog({ open, onOpenChange, userId, onCreated }: Props
             <Label htmlFor="orgName">Nombre de la organización</Label>
             <Input
               id="orgName"
+              {...fieldA11y("orgName", orgNameError)}
               placeholder="Ej: Sucursal Norte"
               value={newOrgName}
               onChange={(e) => {
@@ -95,7 +97,7 @@ export function CreateOrgDialog({ open, onOpenChange, userId, onCreated }: Props
                 setOrgNameError("");
               }}
             />
-            {orgNameError && <p className="text-sm text-destructive">{orgNameError}</p>}
+            <FieldError id="orgName" message={orgNameError} />
           </div>
         </div>
         <DialogFooter>

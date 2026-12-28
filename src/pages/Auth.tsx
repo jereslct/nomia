@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
@@ -230,6 +231,7 @@ const Auth = () => {
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input
                         id="name"
+                        {...fieldA11y("name", errors.name)}
                         type="text"
                         placeholder="Juan Pérez"
                         className="pl-10 h-10"
@@ -237,7 +239,7 @@ const Auth = () => {
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       />
                     </div>
-                    {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+                    <FieldError id="name" message={errors.name} />
                   </div>
                 )}
 
@@ -247,6 +249,7 @@ const Auth = () => {
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       id="email"
+                        {...fieldA11y("email", errors.email)}
                       type="email"
                       placeholder="tu@email.com"
                       className="pl-10 h-10"
@@ -254,7 +257,7 @@ const Auth = () => {
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     />
                   </div>
-                  {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+                  <FieldError id="email" message={errors.email} />
                 </div>
 
                 <div className="space-y-1.5">
@@ -263,6 +266,7 @@ const Auth = () => {
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       id="password"
+                        {...fieldA11y("password", errors.password)}
                       type="password"
                       placeholder="••••••••"
                       className="pl-10 h-10"
@@ -270,7 +274,7 @@ const Auth = () => {
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     />
                   </div>
-                  {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
+                  <FieldError id="password" message={errors.password} />
                   {isLogin && (
                     <button
                       type="button"

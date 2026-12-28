@@ -44,6 +44,7 @@ const Admin = () => {
   const [manualTime, setManualTime] = useState("");
   const [manualLocationId, setManualLocationId] = useState("");
   const [isSubmittingManual, setIsSubmittingManual] = useState(false);
+  const [manualError, setManualError] = useState("");
   const [locations, setLocations] = useState<LocationOption[]>([]);
   const [allOrgs, setAllOrgs] = useState<{ id: string; name: string }[]>([]);
   const [allOrgEmployees, setAllOrgEmployees] = useState<{ user_id: string; full_name: string; org_id: string }[]>([]);
@@ -200,6 +201,7 @@ const Admin = () => {
     );
     setManualLocationId(locationId || locations[0]?.id || "");
     setManualOrgFilter("all");
+    setManualError("");
     setManualDialogOpen(true);
   };
 
@@ -213,14 +215,11 @@ const Admin = () => {
 
   const handleManualRecord = async () => {
     if (!manualUserId || !manualLocationId || !manualDate || !manualTime) {
-      toast({
-        title: "Campos incompletos",
-        description: "Completá todos los campos para registrar la asistencia.",
-        variant: "destructive",
-      });
+      setManualError("Completá todos los campos para registrar la asistencia.");
       return;
     }
 
+    setManualError("");
     setIsSubmittingManual(true);
     try {
       const recordedAt = new Date(`${manualDate}T${manualTime}:00`).toISOString();
@@ -723,6 +722,7 @@ const Admin = () => {
           setManualLocationId={setManualLocationId}
           handleManualRecord={handleManualRecord}
           isSubmittingManual={isSubmittingManual}
+          manualError={manualError}
         />
       </main>
     </div>

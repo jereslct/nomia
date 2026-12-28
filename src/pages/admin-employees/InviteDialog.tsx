@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { useState } from "react";
 import { Loader2, Mail, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,7 @@ export function InviteDialog({ open, onOpenChange, selectedOrg, userId, onInvite
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 id="email"
+                  {...fieldA11y("email", emailError)}
                 type="email"
                 placeholder="empleado@email.com"
                 className="pl-10"
@@ -149,7 +151,7 @@ export function InviteDialog({ open, onOpenChange, selectedOrg, userId, onInvite
                 }}
               />
             </div>
-            {emailError && <p className="text-sm text-destructive">{emailError}</p>}
+            <FieldError id="email" message={emailError} />
           </div>
         </div>
         <DialogFooter>

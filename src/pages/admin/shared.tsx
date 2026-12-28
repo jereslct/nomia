@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { isEntryOnTime, type ShiftSchedule } from "@/lib/attendanceTime";
 
@@ -34,13 +35,13 @@ export interface EmployeeStatus {
 export const getStatusBadge = (status: string) => {
   switch (status) {
     case "presente":
-      return <Badge className="bg-success text-success-foreground hover:bg-success/80">Presente</Badge>;
+      return <StatusBadge tone="ok">Presente</StatusBadge>;
     case "tarde":
-      return <Badge className="bg-warning text-warning-foreground hover:bg-warning/80">Tarde</Badge>;
+      return <StatusBadge tone="late">Tarde</StatusBadge>;
     case "finalizado":
-      return <Badge variant="secondary">Finalizado</Badge>;
+      return <StatusBadge tone="done">Finalizado</StatusBadge>;
     case "ausente":
-      return <Badge variant="outline">Ausente</Badge>;
+      return <StatusBadge tone="missing">Ausente</StatusBadge>;
     default:
       return <Badge variant="outline">Desconocido</Badge>;
   }

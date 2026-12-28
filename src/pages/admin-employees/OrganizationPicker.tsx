@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Building2, ChevronRight, Loader2, Plus, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Organization } from "./shared";
@@ -17,9 +18,7 @@ interface Props {
 export function OrganizationPicker({ organizations, isLoadingOrgs, selectedOrgId, showAllEmployees, userId, onSelectAll, onSelect, onDelete, onCreate }: Props) {
   return (
     isLoadingOrgs ? (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-      </div>
+      <ListSkeleton />
     ) : organizations.length === 0 ? (
       <div className="text-center py-8 text-muted-foreground">
         <Building2 className="w-12 h-12 mx-auto mb-4 opacity-50" />

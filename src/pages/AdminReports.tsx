@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ErrorState";
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -77,6 +79,7 @@ const AdminReports = () => {
   const [organizations, setOrganizations] = useState<OrgInfo[]>([]);
   const [loadingOrgs, setLoadingOrgs] = useState(true);
   const [loadingData, setLoadingData] = useState(true);
+  const [dataFailed, setDataFailed] = useState(false);
 
   useEffect(() => {
     if (!authLoading && (!user || !isAdmin)) {
@@ -154,6 +157,7 @@ const fetchRecords = async (orgIds: string[]) => {
       return;
     }
     setLoadingData(true);
+    setDataFailed(false);
 
     try {
       const { start, end } = getDateRange();
@@ -227,6 +231,7 @@ const fetchRecords = async (orgIds: string[]) => {
       }
     } catch (err) {
       console.error("Error fetching reports data:", err);
+      setDataFailed(true);
     } finally {
       setLoadingData(false);
     }
@@ -665,10 +670,10 @@ const fetchRecords = async (orgIds: string[]) => {
           setEmployeeFilter={setEmployeeFilter}
         />
 
-        {loadingData ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
+        {dataFailed ? (
+          <ErrorState message="No se pudieron cargar los reportes." onRetry={handleRefresh} />
+        ) : loadingData ? (
+          <ListSkeleton />
         ) : (
           <>
             <GlobalStats

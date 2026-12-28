@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock, LogOut, CheckCircle, Loader2, AlertCircle } from "lucide-react";
 import { isEntryOnTime, toOrgDateKey, type ShiftSchedule } from "@/lib/attendanceTime";
@@ -26,9 +27,7 @@ export function RecentActivity({ loadingRecords, attendanceHistory, isAdmin, sch
         </CardHeader>
         <CardContent>
           {loadingRecords ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
+            <ListSkeleton />
           ) : attendanceHistory.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />

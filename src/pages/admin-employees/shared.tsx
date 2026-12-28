@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/StatusBadge";
 
 export interface Organization {
   id: string;
@@ -44,8 +44,8 @@ export const getStatusText = (status: string) => {
 
 export const getEntryStatusBadge = (entryStatus: "a_tiempo" | "tarde" | "ausente" | null | undefined) => {
   if (!entryStatus || entryStatus === "ausente") return <span className="text-muted-foreground">Sin registro</span>;
-  if (entryStatus === "a_tiempo") return <Badge className="bg-success text-success-foreground">A tiempo</Badge>;
-  if (entryStatus === "tarde") return <Badge className="bg-warning text-warning-foreground">Tarde</Badge>;
+  if (entryStatus === "a_tiempo") return <StatusBadge tone="ok">A tiempo</StatusBadge>;
+  if (entryStatus === "tarde") return <StatusBadge tone="late">Tarde</StatusBadge>;
   return <span className="text-muted-foreground">—</span>;
 };
 

@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect } from "react";
@@ -394,9 +395,7 @@ const AdminLocations = () => {
       <main className="container mx-auto px-4 py-8 space-y-8">
         {/* Organization Selector */}
         {isLoadingOrgs ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
+          <ListSkeleton />
         ) : organizations.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="py-12 text-center">
@@ -521,9 +520,7 @@ const AdminLocations = () => {
                 </CardHeader>
                 <CardContent>
                   {isLoadingLocations ? (
-                    <div className="flex items-center justify-center py-12">
-                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                    </div>
+                    <ListSkeleton />
                   ) : locations.length === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
                       <MapPin className="w-12 h-12 mx-auto mb-4 opacity-50" />

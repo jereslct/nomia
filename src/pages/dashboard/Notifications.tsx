@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, Loader2, Bell, Mail } from "lucide-react";
@@ -36,9 +37,7 @@ export function Notifications({ pendingCount, pendingInvitations, loadingInvitat
           </div>
           <div className="max-h-64 overflow-y-auto">
             {loadingInvitations ? (
-              <div className="flex items-center justify-center py-6">
-                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-              </div>
+              <ListSkeleton />
             ) : pendingInvitations.length === 0 ? (
               <div className="py-8 text-center text-muted-foreground">
                 <Bell className="w-8 h-8 mx-auto mb-2 opacity-40" />

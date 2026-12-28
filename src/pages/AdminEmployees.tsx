@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ErrorState";
+import { ConfirmDialog, type Confirmation } from "@/components/ConfirmDialog";
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Seo } from "@/components/Seo";
 import { EmployeesTabs } from "@/components/EmployeesTabs";
 import { useState, useEffect, useMemo } from "react";
@@ -70,6 +73,8 @@ const AdminEmployees = () => {
   const [allMembers, setAllMembers] = useState<OrganizationMember[]>([]);
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   const [isLoadingAllMembers, setIsLoadingAllMembers] = useState(false);
+  const [membersFailed, setMembersFailed] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [showAllEmployees, setShowAllEmployees] = useState(false);
 
@@ -152,6 +157,7 @@ const AdminEmployees = () => {
   const fetchMembers = async (orgId: string) => {
     try {
       setIsLoadingMembers(true);
+      setMembersFailed(false);
 
       const { data: membersData, error } = await supabase
         .from("organization_members")
@@ -258,6 +264,7 @@ const AdminEmployees = () => {
       setMembers(membersWithProfiles);
     } catch (error) {
       console.error("Error fetching members:", error);
+      setMembersFailed(true);
     } finally {
       setIsLoadingMembers(false);
     }
@@ -268,6 +275,7 @@ const AdminEmployees = () => {
 
     try {
       setIsLoadingAllMembers(true);
+      setMembersFailed(false);
 
       // Get all organizations
       const { data: orgs } = await supabase
@@ -399,6 +407,7 @@ const AdminEmployees = () => {
       setAllMembers(membersWithProfiles);
     } catch (error) {
       console.error("Error fetching all members:", error);
+      setMembersFailed(true);
     } finally {
       setIsLoadingAllMembers(false);
     }
@@ -440,11 +449,15 @@ const AdminEmployees = () => {
     }
   };
 
-  const handleDeleteOrg = async (orgId: string, orgName: string) => {
-    if (!confirm(`¿Estás seguro de que deseas eliminar "${orgName}"? Esta acción eliminará también todos los empleados asociados.`)) {
-      return;
-    }
+  const handleDeleteOrg = (orgId: string, orgName: string) => {
+    setConfirmation({
+      title: `¿Eliminar "${orgName}"?`,
+      description: "Esta acción elimina también todos los empleados asociados y no se puede deshacer.",
+      action: () => deleteOrg(orgId, orgName),
+    });
+  };
 
+  const deleteOrg = async (orgId: string, orgName: string) => {
     try {
       // First delete all members of the organization
       await supabase
@@ -501,9 +514,16 @@ const AdminEmployees = () => {
   };
 
 
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
     if (selectedMemberIds.size === 0) return;
-    if (!confirm(`¿Eliminar ${selectedMemberIds.size} miembro(s)? Esta acción no se puede deshacer.`)) return;
+    setConfirmation({
+      title: `¿Eliminar ${selectedMemberIds.size} miembro(s)?`,
+      description: "Esta acción no se puede deshacer.",
+      action: deleteSelected,
+    });
+  };
+
+  const deleteSelected = async () => {
     setIsBulkDeleting(true);
     const ids = Array.from(selectedMemberIds);
     const { error } = await supabase.from("organization_members").delete().in("id", ids);
@@ -704,10 +724,10 @@ const AdminEmployees = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {isLoadingAllMembers ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                </div>
+              {membersFailed ? (
+                <ErrorState message="No se pudo cargar la lista de empleados." onRetry={fetchAllMembers} />
+              ) : isLoadingAllMembers ? (
+                <ListSkeleton />
               ) : allMembers.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -768,10 +788,10 @@ const AdminEmployees = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                {isLoadingMembers ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                  </div>
+                {membersFailed ? (
+                  <ErrorState message="No se pudo cargar la lista de empleados." onRetry={() => fetchMembers(selectedOrg.id)} />
+                ) : isLoadingMembers ? (
+                  <ListSkeleton />
                 ) : members.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground">
                     <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -810,6 +830,7 @@ const AdminEmployees = () => {
             </Card>
           </>
         )}
+        <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
       </main>
     </div>
   );

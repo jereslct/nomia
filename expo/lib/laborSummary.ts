@@ -82,7 +82,8 @@ export function currentArTodayStartIso(): string {
 }
 
 export function summarizeLaborLct(records: RawAttendanceRow[]): LaborSummaryTotals {
-  const sorted = [...records].sort(
+  // Una fichada que el encargado rechazó no cuenta. Las demás (con alerta o pendientes) sí.
+  const sorted = records.filter((r) => r.verification_status !== "rejected").sort(
     (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
   );
 
@@ -143,7 +144,7 @@ export function summarizeLaborLct(records: RawAttendanceRow[]): LaborSummaryTota
         activeStartMs = null;
         paused = true;
       }
-    } else if (row.record_type === "pausa_fin") {
+    } else if (row.record_type === "pausa_fin" && paused) {
       activeStartMs = ms;
       paused = false;
     } else if (row.record_type === "salida") {

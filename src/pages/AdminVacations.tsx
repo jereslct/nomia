@@ -56,7 +56,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   pending: { label: "Pendiente", className: "bg-warning/10 text-warning border-warning/30" },
   approved: { label: "Aprobada", className: "bg-success/10 text-success border-success/30" },
   rejected: { label: "Rechazada", className: "bg-destructive/10 text-destructive border-destructive/30" },
-  cancelled: { label: "Cancelada", className: "bg-gray-100 text-gray-600 border-gray-300" },
+  cancelled: { label: "Cancelada", className: "bg-muted text-muted-foreground border-border" },
 };
 
 const formatDate = (dateStr: string) => {
@@ -230,11 +230,11 @@ const AdminVacations = () => {
     <Seo title="Gestión de vacaciones — Nomia" description="Administrá las vacaciones y balances del personal." path="/admin/vacaciones" noindex />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-3">
-          <Link to={ROUTES.ADMIN} className="lg:hidden">
-            <Button variant="ghost" size="icon" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.ADMIN} aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <h1 className="font-bold text-lg">Vacaciones</h1>
         </div>
       </header>
@@ -346,7 +346,7 @@ const AdminVacations = () => {
             <div className="flex flex-wrap gap-3">
               <div className="min-w-[160px]">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Estado">
                     <SelectValue placeholder="Estado" />
                   </SelectTrigger>
                   <SelectContent>
@@ -360,7 +360,7 @@ const AdminVacations = () => {
               </div>
               <div className="min-w-[180px]">
                 <Select value={employeeFilter} onValueChange={setEmployeeFilter}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Empleado">
                     <SelectValue placeholder="Empleado" />
                   </SelectTrigger>
                   <SelectContent>
@@ -435,7 +435,7 @@ const AdminVacations = () => {
               <div className="flex-1 space-y-1.5 w-full">
                 <Label>Empleado</Label>
                 <Select value={balanceUserId} onValueChange={setBalanceUserId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Empleado">
                     <SelectValue placeholder="Seleccionar empleado" />
                   </SelectTrigger>
                   <SelectContent>

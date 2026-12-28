@@ -1,12 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, open, ADMIN_PAGES, USER_PAGES, PUBLIC_PAGES, type Role } from "./fake";
 
-// Fallas que ya estaban antes de esta tanda: el PR de accesibilidad vacia esta lista.
-const PENDIENTES: string[] = [
-  "aria-hidden-focus", "aria-progressbar-name", "aria-valid-attr-value", "button-name", "color-contrast",
-  "link-name", "list", "scrollable-region-focusable", "svg-img-alt",
-];
-
 const SIZES = { escritorio: { width: 1366, height: 900 }, celular: { width: 390, height: 844 } };
 const PAGES: [Role, [string, string][]][] = [["admin", ADMIN_PAGES], ["user", USER_PAGES], ["anon", PUBLIC_PAGES]];
 
@@ -26,8 +20,8 @@ for (const [size, viewport] of Object.entries(SIZES)) {
           await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;opacity:1}" });
           const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
           const serious = violations
-            .filter((v) => (v.impact === "serious" || v.impact === "critical") && !PENDIENTES.includes(v.id))
-            .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`);
+            .filter((v) => v.impact === "serious" || v.impact === "critical")
+            .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ") + " {" + n.html.slice(0, 160) + "}").slice(0, 3).join(" | ")}`);
           expect(serious).toEqual([]);
         });
       }

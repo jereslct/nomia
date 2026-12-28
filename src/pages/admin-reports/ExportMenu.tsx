@@ -24,7 +24,7 @@ export function ExportMenu({ filteredRecords, employeeReports, lctSummaries, han
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" disabled={filteredRecords.length === 0}>
+          <Button aria-label="Exportar" variant="outline" size="sm" disabled={filteredRecords.length === 0}>
             <Download className="w-4 h-4 sm:mr-2" />
             <span className="hidden sm:inline">Exportar</span>
             <ChevronDown className="w-3.5 h-3.5 ml-1.5 hidden sm:inline" />

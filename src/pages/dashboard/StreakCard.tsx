@@ -1,3 +1,4 @@
+import { Flame, Star, ThumbsUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { toOrgDateKey, type ShiftSchedule } from "@/lib/attendanceTime";
 import { isOnTime, type AttendanceRecord } from "./shared";
@@ -38,7 +39,9 @@ export function StreakCard({ isAdmin, loadingRecords, attendanceHistory, userId,
           <Card className="glass-card mt-6">
             <CardContent className="p-4">
               <div className="flex items-center gap-4">
-                <div className="text-3xl">{streak >= 5 ? "🔥" : streak >= 3 ? "⭐" : "👍"}</div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  {streak >= 5 ? <Flame className="h-5 w-5" aria-hidden /> : streak >= 3 ? <Star className="h-5 w-5" aria-hidden /> : <ThumbsUp className="h-5 w-5" aria-hidden />}
+                </div>
                 <div className="flex-1">
                   <p className="font-semibold text-sm">
                     {pctOnTime >= 90

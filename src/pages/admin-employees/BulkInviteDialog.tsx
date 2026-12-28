@@ -83,7 +83,7 @@ export function BulkInviteDialog({ selectedOrg, userId, onDone }: Props) {
         <DialogHeader>
           <DialogTitle>Invitación Masiva</DialogTitle>
           <DialogDescription>
-            Pega una lista de correos electrónicos separados por comas, punto y coma, o líneas nuevas.
+            Pegá una lista de correos electrónicos separados por comas, punto y coma, o líneas nuevas.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">

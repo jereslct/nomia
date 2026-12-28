@@ -613,11 +613,11 @@ const Admin = () => {
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-3">
-            <Link to={ROUTES.PANEL} className="lg:hidden">
-              <Button variant="ghost" size="icon" aria-label="Volver">
+            <Button asChild variant="ghost" size="icon" className="lg:hidden">
+              <Link to={ROUTES.PANEL} aria-label="Volver">
                 <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
               <h1 className="font-bold text-lg">En vivo</h1>
               <p className="text-xs text-muted-foreground hidden sm:block">Quién está hoy y qué falta resolver</p>

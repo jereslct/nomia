@@ -41,7 +41,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   pending: { label: "Pendiente", className: "bg-warning/10 text-warning border-warning/30" },
   approved: { label: "Aprobada", className: "bg-success/10 text-success border-success/30" },
   rejected: { label: "Rechazada", className: "bg-destructive/10 text-destructive border-destructive/30" },
-  cancelled: { label: "Cancelada", className: "bg-gray-100 text-gray-600 border-gray-300" },
+  cancelled: { label: "Cancelada", className: "bg-muted text-muted-foreground border-border" },
 };
 
 const formatDate = (dateStr: string) => {
@@ -118,11 +118,11 @@ const Vacations = () => {
     <Seo title="Mis vacaciones — Nomia" description="Consultá tu balance y solicitá vacaciones." path="/vacaciones" noindex />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-3">
-          <Link to={ROUTES.PANEL} className="lg:hidden">
-            <Button variant="ghost" size="icon" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <h1 className="font-bold text-lg">Mis Vacaciones</h1>
         </div>
       </header>
@@ -152,7 +152,7 @@ const Vacations = () => {
                     <p className="text-xs text-muted-foreground">Disponibles</p>
                   </div>
                 </div>
-                <Progress value={progressPct} className="h-2" />
+                <Progress aria-label="Días de vacaciones usados" value={progressPct} className="h-2" />
                 <p className="text-xs text-muted-foreground text-center">
                   {progressPct}% utilizado
                 </p>
@@ -264,7 +264,7 @@ const Vacations = () => {
                         )}
                       </div>
                       {req.status === "pending" && (
-                        <Button
+                        <Button aria-label="Cancelar solicitud"
                           variant="ghost"
                           size="icon"
                           className="shrink-0 text-muted-foreground hover:text-destructive"

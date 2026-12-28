@@ -64,8 +64,8 @@ export function ReportTabs({ dailyChartData, pieData, globalStats, lctSummaries,
                 <ChartContainer config={chartConfig} className="h-[300px] w-full">
                   <BarChart data={dailyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                    <XAxis dataKey="label" className="text-xs" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="label" className="text-xs" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                     <ChartTooltip content={<ChartTooltipContent />} />
                     <Bar dataKey="aTiempo" stackId="a" fill="var(--color-aTiempo)" radius={[0, 0, 0, 0]} />
                     <Bar dataKey="tarde" stackId="a" fill="var(--color-tarde)" radius={[4, 4, 0, 0]} />
@@ -104,8 +104,8 @@ export function ReportTabs({ dailyChartData, pieData, globalStats, lctSummaries,
                         dataKey="value"
                         strokeWidth={2}
                       >
-                        {pieData.map((_entry, index) => (
-                          <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                        {pieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} aria-label={`${entry.name}: ${entry.value}`} />
                         ))}
                       </Pie>
                       <ChartTooltip content={<ChartTooltipContent />} />
@@ -120,7 +120,7 @@ export function ReportTabs({ dailyChartData, pieData, globalStats, lctSummaries,
                         </div>
                         <span className="font-mono font-semibold">{globalStats.totalOnTime}</span>
                       </div>
-                      <Progress value={globalStats.punctualityPct} className="h-2" />
+                      <Progress aria-label="Llegadas a tiempo" value={globalStats.punctualityPct} className="h-2" />
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-sm">
@@ -130,7 +130,7 @@ export function ReportTabs({ dailyChartData, pieData, globalStats, lctSummaries,
                         </div>
                         <span className="font-mono font-semibold">{globalStats.totalLate}</span>
                       </div>
-                      <Progress value={100 - globalStats.punctualityPct} className="h-2 [&>div]:bg-warning" />
+                      <Progress aria-label="Llegadas tarde" value={100 - globalStats.punctualityPct} className="h-2 [&>div]:bg-warning" />
                     </div>
                   </div>
                 </div>

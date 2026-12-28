@@ -41,7 +41,7 @@ const TYPE_CONFIG: Record<AbsenceType, { label: string; color: string; icon: Rea
   unjustified: { label: "Sin justificar", color: "bg-destructive/10 text-destructive border-destructive/30", icon: AlertTriangle },
   justified: { label: "Justificada", color: "bg-success/10 text-success border-success/30", icon: CheckCircle },
   medical_certificate: { label: "Certificado médico", color: "bg-primary/10 text-primary border-primary/30", icon: Stethoscope },
-  birth_leave: { label: "Licencia por nacimiento", color: "bg-purple-500/10 text-purple-600 border-purple-500/30", icon: Baby },
+  birth_leave: { label: "Licencia por nacimiento", color: "bg-accent/10 text-accent border-accent/30", icon: Baby },
   other_leave: { label: "Otra licencia", color: "bg-muted text-muted-foreground border-border", icon: MoreHorizontal },
 };
 
@@ -148,11 +148,11 @@ const Absences = () => {
     <Seo title="Mis ausencias — Nomia" description="Consultá y registrá tus ausencias y certificados." path="/ausencias" noindex />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Link to={ROUTES.PANEL} className="lg:hidden">
-            <Button variant="ghost" size="icon" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div>
             <h1 className="font-bold text-lg">Mis Faltas</h1>
             <p className="text-xs text-muted-foreground">Registro de inasistencias</p>

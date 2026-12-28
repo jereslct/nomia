@@ -178,7 +178,7 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
               <div className="space-y-2">
                 <Label>Organización *</Label>
                 <Select value={createOrgId} onValueChange={(v) => { setCreateOrgId(v); setCreateLocationId(""); setCreateShiftId(""); }}>
-                  <SelectTrigger><SelectValue placeholder="Seleccioná una organización" /></SelectTrigger>
+                  <SelectTrigger aria-label="Organización"><SelectValue placeholder="Seleccioná una organización" /></SelectTrigger>
                   <SelectContent>
                     {organizations.map((o) => (
                       <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
@@ -194,7 +194,7 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
                 <div className="space-y-2">
                   <Label>Rol</Label>
                   <Select value={createRole} onValueChange={(v) => setCreateRole(v as "user" | "admin")}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Rol"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="user">Empleado</SelectItem>
                       <SelectItem value="admin">Administrador</SelectItem>
@@ -206,7 +206,7 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
                 <div className="space-y-2">
                   <Label>Sucursal</Label>
                   <Select value={createLocationId} onValueChange={setCreateLocationId} disabled={orgLocations.length === 0}>
-                    <SelectTrigger><SelectValue placeholder={orgLocations.length ? "Opcional" : "Sin sucursales"} /></SelectTrigger>
+                    <SelectTrigger aria-label="Sucursal"><SelectValue placeholder={orgLocations.length ? "Opcional" : "Sin sucursales"} /></SelectTrigger>
                     <SelectContent>
                       {orgLocations.map((l) => (
                         <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
@@ -217,7 +217,7 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
                 <div className="space-y-2">
                   <Label>Turno</Label>
                   <Select value={createShiftId} onValueChange={setCreateShiftId} disabled={orgShifts.length === 0}>
-                    <SelectTrigger><SelectValue placeholder={orgShifts.length ? "Opcional" : "Sin turnos"} /></SelectTrigger>
+                    <SelectTrigger aria-label="Turno"><SelectValue placeholder={orgShifts.length ? "Opcional" : "Sin turnos"} /></SelectTrigger>
                     <SelectContent>
                       {orgShifts.map((s) => (
                         <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>

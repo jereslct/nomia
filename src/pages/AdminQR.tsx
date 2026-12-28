@@ -495,11 +495,11 @@ const AdminQR = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Link to={ROUTES.PANEL} className="lg:hidden">
-            <Button variant="ghost" size="icon" aria-label="Volver">
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link to={ROUTES.PANEL} aria-label="Volver">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <div>
             <h1 className="font-bold text-lg">Código QR Seguro</h1>
           </div>
@@ -515,7 +515,7 @@ const AdminQR = () => {
                 <div className="flex items-center gap-3">
                   <MapPin className="w-5 h-5 text-muted-foreground" />
                   <Select value={locationId || ""} onValueChange={handleLocationChange}>
-                    <SelectTrigger className="flex-1">
+                    <SelectTrigger aria-label="Ubicación" className="flex-1">
                       <SelectValue placeholder="Seleccioná una ubicación" />
                     </SelectTrigger>
                     <SelectContent>
@@ -544,7 +544,7 @@ const AdminQR = () => {
               <div className="flex items-center gap-3">
                 <Timer className="w-5 h-5 text-muted-foreground" />
                 <Select value={String(durationSeconds)} onValueChange={handleDurationChange}>
-                  <SelectTrigger className="flex-1">
+                  <SelectTrigger aria-label="Duración del código" className="flex-1">
                     <SelectValue placeholder="Duración del código" />
                   </SelectTrigger>
                   <SelectContent>

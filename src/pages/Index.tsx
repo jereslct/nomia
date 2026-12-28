@@ -191,7 +191,7 @@ const Index = () => {
 
             <h1 className="text-4xl md:text-6xl font-black tracking-tighter leading-[0.95] text-balance">
               El reloj laboral que no se rompe, no se trampea y{" "}
-              <span className="text-gradient">tu equipo no odia</span>
+              <span className="text-gradient">tu equipo <span className="whitespace-nowrap">no odia</span></span>
             </h1>
 
             <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
@@ -264,7 +264,7 @@ const Index = () => {
             <p className="text-sm font-bold text-primary uppercase tracking-[0.2em]">Comparativa</p>
             <h2 className="text-3xl md:text-4xl font-black tracking-tight">¿Por qué cambiar el reloj de huella o el papel?</h2>
           </div>
-          <div className="rounded-2xl border border-border overflow-x-auto bg-card">
+          <div className="rounded-2xl border border-border overflow-x-auto bg-card" tabIndex={0} role="region" aria-label="Comparativa">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/50">

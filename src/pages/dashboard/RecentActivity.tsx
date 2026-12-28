@@ -73,7 +73,7 @@ export function RecentActivity({ loadingRecords, attendanceHistory, isAdmin, sch
                           <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full">x{dayEntriesForUser}</span>
                         )}
                         {isEntryLate && (
-                          <span className="text-xs bg-warning/20 text-warning px-2 py-0.5 rounded-full">Tarde</span>
+                          <span className="text-xs bg-warning/10 text-warning px-2 py-0.5 rounded-full">Tarde</span>
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground truncate">

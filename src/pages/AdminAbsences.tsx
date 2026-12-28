@@ -61,7 +61,7 @@ const TYPE_CONFIG: Record<AbsenceType, { label: string; color: string; icon: Rea
   unjustified: { label: "Sin justificar", color: "bg-destructive/10 text-destructive border-destructive/30", icon: AlertTriangle },
   justified: { label: "Justificada", color: "bg-success/10 text-success border-success/30", icon: CheckCircle },
   medical_certificate: { label: "Certificado médico", color: "bg-primary/10 text-primary border-primary/30", icon: Stethoscope },
-  birth_leave: { label: "Licencia nacimiento", color: "bg-purple-500/10 text-purple-600 border-purple-500/30", icon: Baby },
+  birth_leave: { label: "Licencia nacimiento", color: "bg-accent/10 text-accent border-accent/30", icon: Baby },
   other_leave: { label: "Otra licencia", color: "bg-muted text-muted-foreground border-border", icon: MoreHorizontal },
 };
 
@@ -318,22 +318,22 @@ const AdminAbsences = () => {
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
         <div className="container mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-3">
-            <Link to={ROUTES.ADMIN} className="lg:hidden">
-              <Button variant="ghost" size="icon" aria-label="Volver">
+            <Button asChild variant="ghost" size="icon" className="lg:hidden">
+              <Link to={ROUTES.ADMIN} aria-label="Volver">
                 <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <div>
               <h1 className="font-bold text-lg">Reporte de Faltas</h1>
               <p className="text-xs text-muted-foreground">Gestión de inasistencias</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={exportCSV} disabled={filteredAbsences.length === 0}>
+            <Button aria-label="Exportar CSV" variant="outline" size="sm" onClick={exportCSV} disabled={filteredAbsences.length === 0}>
               <Download className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Exportar CSV</span>
             </Button>
-            <Button size="sm" onClick={() => {
+            <Button aria-label="Registrar falta" size="sm" onClick={() => {
               if (organizations.length === 1) {
                 setSelectedOrgId(organizations[0].id);
                 fetchDialogMembers(organizations[0].id);
@@ -423,7 +423,7 @@ const AdminAbsences = () => {
               </div>
               <div className="min-w-[150px]">
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Tipo de falta">
                     <SelectValue placeholder="Tipo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -438,7 +438,7 @@ const AdminAbsences = () => {
               </div>
               <div className="min-w-[140px]">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Estado">
                     <SelectValue placeholder="Estado" />
                   </SelectTrigger>
                   <SelectContent>
@@ -655,14 +655,14 @@ const AdminAbsences = () => {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Registrar falta</DialogTitle>
-            <DialogDescription>Registra una inasistencia para un empleado.</DialogDescription>
+            <DialogDescription>Registrá una inasistencia para un empleado.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             {organizations.length > 1 && (
               <div className="space-y-2">
                 <Label>Organización</Label>
                 <Select value={selectedOrgId} onValueChange={setSelectedOrgId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Organización">
                     <SelectValue placeholder="Seleccionar organización" />
                   </SelectTrigger>
                   <SelectContent>

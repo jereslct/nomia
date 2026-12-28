@@ -312,7 +312,7 @@ const Auth = () => {
                     }}
                     className="text-primary hover:underline font-medium"
                   >
-                    {isLogin ? "Regístrate" : "Inicia sesión"}
+                    {isLogin ? "Registrate" : "Iniciá sesión"}
                   </button>
                 </p>
               </div>
@@ -321,7 +321,7 @@ const Auth = () => {
 
           {/* Terms */}
           <p className="text-xs text-center text-muted-foreground pb-2">
-            Al continuar, aceptas nuestros{" "}
+            Al continuar, aceptás nuestros{" "}
             <a href="#" className="underline hover:text-foreground">Términos de Servicio</a>
             {" "}y{" "}
             <a href="#" className="underline hover:text-foreground">Política de Privacidad</a>.

@@ -27,14 +27,14 @@
     --accent: 201 96% 32%;
     --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 72% 49%;
+    --destructive: 0 74% 44%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 214 32% 91%;
     --input: 215 14% 58%;
     --ring: 224 76% 48%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
     /* Custom tokens */
     --success: 142 72% 27%;
@@ -156,7 +156,7 @@
 
 @layer components {
   .glass-card {
-    @apply bg-card border border-border shadow-sm;
+    @apply rounded-xl bg-card border border-border shadow-none;
   }
 
   .hover-lift {

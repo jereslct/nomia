@@ -67,7 +67,7 @@ export function useQrScanner({
       const errName = err instanceof Error ? err.name : "";
       let msg = "No se pudo acceder a la cámara.";
       if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
-        msg = "Permiso de cámara denegado. Ve a Ajustes > Safari > Cámara y permite el acceso.";
+        msg = "Permiso de cámara denegado. Andá a Ajustes > Safari > Cámara y permití el acceso.";
       } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
         msg = "No se encontró ninguna cámara en tu dispositivo.";
       } else if (errName === "NotReadableError" || errName === "TrackStartError") {
@@ -75,7 +75,7 @@ export function useQrScanner({
       } else if (errName === "OverconstrainedError") {
         msg = "No se pudo configurar la cámara correctamente.";
       } else if (errName === "SecurityError") {
-        msg = "Acceso a cámara bloqueado. Asegúrate de usar HTTPS.";
+        msg = "Acceso a cámara bloqueado. Asegurate de usar HTTPS.";
       }
       toast({ title: "Error de cámara", description: msg, variant: "destructive" });
       return false;
@@ -190,7 +190,7 @@ export function useQrScanner({
     }
 
     if (!user) {
-      setError("Debes iniciar sesión.", "AUTH_REQUIRED");
+      setError("Tenés que iniciar sesión.", "AUTH_REQUIRED");
       return;
     }
 

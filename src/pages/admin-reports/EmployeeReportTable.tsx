@@ -52,7 +52,7 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
             </div>
             <div className="min-w-[160px]">
               <Select value={punctualityFilter} onValueChange={(v) => setPunctualityFilter(v as typeof punctualityFilter)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Puntualidad">
                   <SelectValue placeholder="Puntualidad" />
                 </SelectTrigger>
                 <SelectContent>
@@ -150,7 +150,7 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="flex items-center gap-2 justify-center">
-                          <Progress
+                          <Progress aria-label={`Puntualidad de ${emp.name}`}
                             value={emp.punctualityPct}
                             className="h-2 w-16"
                           />
@@ -171,7 +171,7 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
                   {`Mostrando ${(tableCurrentPage - 1) * TABLE_PAGE_SIZE + 1}-${Math.min(tableCurrentPage * TABLE_PAGE_SIZE, sortedEmployeeReports.length)} de ${sortedEmployeeReports.length}`}
                 </p>
                 <div className="flex items-center gap-2">
-                  <Button
+                  <Button aria-label="Página anterior"
                     variant="outline"
                     size="sm"
                     onClick={() => setTableCurrentPage((p) => Math.max(1, p - 1))}
@@ -182,7 +182,7 @@ export function EmployeeReportTable({ sortedEmployeeReports, employeeReports, pa
                   <span className="text-sm font-medium px-2">
                     {`${tableCurrentPage} / ${tableTotalPages}`}
                   </span>
-                  <Button
+                  <Button aria-label="Página siguiente"
                     variant="outline"
                     size="sm"
                     onClick={() => setTableCurrentPage((p) => Math.min(tableTotalPages, p + 1))}

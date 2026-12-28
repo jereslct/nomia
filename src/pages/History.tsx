@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -263,9 +264,7 @@ const History = () => {
 
         {/* History List */}
         {loadingHistory ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
+          <ListSkeleton />
         ) : Object.keys(groupedHistory).length === 0 ? (
           <Card className="glass-card">
             <CardContent className="py-12 text-center">

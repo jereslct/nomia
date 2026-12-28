@@ -1,3 +1,4 @@
+import { TodayExceptions } from "./dashboard/TodayExceptions";
 import { Seo } from "@/components/Seo";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ const Dashboard = () => {
   const [todayRecords, setTodayRecords] = useState<AttendanceRecord[]>([]);
   const [activeQrCode, setActiveQrCode] = useState<string | null>(null);
   const [loadingRecords, setLoadingRecords] = useState(true);
+  const [recordsFailed, setRecordsFailed] = useState(false);
   const [monthlyStats, setMonthlyStats] = useState<{ daysWorked: number; totalHours: number; totalMinutes: number }>({ daysWorked: 0, totalHours: 0, totalMinutes: 0 });
 
   useEffect(() => {
@@ -77,6 +79,7 @@ const Dashboard = () => {
       const { data, error } = await query;
 
       if (error) throw error;
+      setRecordsFailed(false);
 
       // Fetch profiles for the records
       const userIds = [...new Set((data || []).map((r) => r.user_id).filter(Boolean))] as string[];
@@ -105,6 +108,7 @@ const Dashboard = () => {
       setTodayRecords(todayUserRecs);
     } catch (error) {
       console.error("Error fetching attendance:", error);
+      setRecordsFailed(true);
     } finally {
       setLoadingRecords(false);
     }
@@ -250,6 +254,16 @@ const Dashboard = () => {
       </header>
 
       <main className="container mx-auto px-4 py-8 max-w-6xl space-y-6">
+        {isAdmin && (
+          <TodayExceptions
+            records={attendanceHistory}
+            loading={loadingRecords}
+            failed={recordsFailed}
+            onRetry={() => { setLoadingRecords(true); fetchAttendanceRecords(); }}
+            scheduleConfig={scheduleConfig}
+          />
+        )}
+
         <PendingAlert
           isAdmin={isAdmin}
           pendingCount={pendingCount}

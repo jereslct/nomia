@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock, Settings, CheckCircle, Loader2, AlertCircle } from "lucide-react";
@@ -63,9 +64,7 @@ export function ScheduleCard({ isAdmin, shifts, shiftsLoading, scheduleFormatted
           {isAdmin ? (
             <>
               {shiftsLoading ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                </div>
+                <ListSkeleton />
               ) : shifts.length === 0 ? (
                 <div className="text-center py-4">
                   <Clock className="w-8 h-8 mx-auto mb-2 text-muted-foreground/50" />

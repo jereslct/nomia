@@ -162,5 +162,5 @@ export const PUBLIC_PAGES: [string, string][] = [["/", ""], ["/acceso", ""], ["/
 /** Abre una pantalla y espera a que terminen las cargas. */
 export async function open(page: Page, path: string) {
   await page.goto(path, { waitUntil: "networkidle" });
-  await expect(page.locator(".animate-spin:visible")).toHaveCount(0);
+  await expect(page.locator(".animate-spin:visible, [data-loading]:visible")).toHaveCount(0);
 }

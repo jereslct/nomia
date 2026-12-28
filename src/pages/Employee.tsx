@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -183,9 +184,7 @@ const Employee = () => {
         <Card className="glass-card mb-4">
           <CardContent className="pt-6 pb-6">
             {isLoadingStatus ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
+              <ListSkeleton />
             ) : currentStatus.isWorking ? (
               <div className="space-y-4">
                 <div className="flex items-center gap-3">

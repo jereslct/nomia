@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ErrorState";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ const Admin = () => {
   const [timeLeft, setTimeLeft] = useState(300);
   const [employees, setEmployees] = useState<EmployeeStatus[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [locationId, setLocationId] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("todos");
@@ -309,10 +311,12 @@ const Admin = () => {
 
       if (error) {
         console.error("Error fetching attendance:", error);
+        setLoadFailed(true);
         setIsLoadingData(false);
         return;
       }
 
+      setLoadFailed(false);
       const userIds = [...new Set(records?.map((r) => r.user_id) || [])];
 
       const profilesMap = new Map<string, { full_name: string; avatar_url: string | null }>();
@@ -404,6 +408,7 @@ const Admin = () => {
       }
     } catch (error) {
       console.error("Error:", error);
+      setLoadFailed(true);
     } finally {
       setIsLoadingData(false);
     }
@@ -647,6 +652,7 @@ const Admin = () => {
       </header>
 
       <main className="container mx-auto px-4 py-8 space-y-8">
+        {loadFailed && <ErrorState message="No se pudo cargar la asistencia de hoy. Lo que ves puede estar desactualizado." onRetry={fetchTodayAttendance} />}
         {/* Quick Navigation */}
         <div className="flex flex-wrap gap-2 lg:hidden">
           <Link to={ROUTES.ADMIN_EMPLEADOS}>

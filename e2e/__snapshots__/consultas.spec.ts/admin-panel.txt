@@ -1,7 +1,7 @@
-GET /rest/v1/attendance_records?select=id,user_id,record_type,recorded_at,location_id,locations(name,organization_id,organizations(name))&order=recorded_at.desc
-GET /rest/v1/attendance_records?select=id,user_id,record_type,recorded_at,location_id,locations(name,organization_id,organizations(name))&order=recorded_at.desc&user_id=eq.00000000-0000-4000-8000-000000000001
-GET /rest/v1/attendance_records?select=user_id,record_type,recorded_at&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z&order=recorded_at.asc
-GET /rest/v1/attendance_records?select=user_id,record_type,recorded_at&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z&order=recorded_at.asc&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/attendance_records?select=id,user_id,record_type,recorded_at,verification_status,location_id,locations(name,organization_id,organizations(name))&order=recorded_at.desc
+GET /rest/v1/attendance_records?select=id,user_id,record_type,recorded_at,verification_status,location_id,locations(name,organization_id,organizations(name))&order=recorded_at.desc&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/attendance_records?select=user_id,record_type,recorded_at,verification_status&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z&order=recorded_at.asc
+GET /rest/v1/attendance_records?select=user_id,record_type,recorded_at,verification_status&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z&order=recorded_at.asc&user_id=eq.00000000-0000-4000-8000-000000000001
 GET /rest/v1/organization_members?select=id,invited_email,created_at,organization_id&organization_id=in.(00000000-0000-4000-8000-0000000000a1)&status=eq.pending&order=created_at.desc
 GET /rest/v1/organizations?select=id&owner_id=eq.00000000-0000-4000-8000-000000000001&order=created_at.asc&limit=1
 GET /rest/v1/organizations?select=id,name&owner_id=eq.00000000-0000-4000-8000-000000000001

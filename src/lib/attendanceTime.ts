@@ -163,15 +163,18 @@ export function getOrgMonthBoundsUtc(
 /**
  * Sequentially pairs `entrada` and `salida` records up to `maxShiftHours`.
  * Handles shifts that cross 21:00 ART (00:00 UTC) and overnight shifts cleanly.
+ * Una fichada que el encargado rechazó no cuenta; con alerta o pendientes sí.
  */
-export function pairAttendanceSessions<T extends { record_type: string; recorded_at: string }>(
+export function pairAttendanceSessions<
+  T extends { record_type: string; recorded_at: string; verification_status?: string | null },
+>(
   records: T[],
   maxShiftHours: number = 16,
   referenceNowMs?: number
 ): { pairs: PairedSession<T>[]; openEntry: T | null } {
-  const sorted = [...records].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()
-  );
+  const sorted = records
+    .filter((r) => r.verification_status !== "rejected")
+    .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
 
   const maxMs = maxShiftHours * 60 * 60 * 1000;
   const pairs: PairedSession<T>[] = [];

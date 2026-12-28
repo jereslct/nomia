@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock, ChevronRight, CheckCircle, AlertCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
-import { toOrgDateKey, type ShiftSchedule } from "@/lib/attendanceTime";
+import { pairAttendanceSessions, toOrgDateKey, type ShiftSchedule } from "@/lib/attendanceTime";
 import type { AttendanceRecord } from "./shared";
 
 interface Props {
@@ -44,7 +44,7 @@ export function MonthStats({ isAdmin, attendanceHistory, scheduleConfig }: Props
               userEntries.map(r => toOrgDateKey(r.recorded_at))
             ).size;
 
-            // Calculate total hours: pair entrada/salida per day
+            // Total hours and lateness
             let totalMinutesWorked = 0;
             let totalMinutesLate = 0;
 
@@ -56,24 +56,23 @@ export function MonthStats({ isAdmin, attendanceHistory, scheduleConfig }: Props
               byDate.get(dateKey)!.push(r);
             });
 
+            // Horas: se emparejan por persona y día, sin las fichadas rechazadas.
+            const byUserDay = new Map<string, typeof monthRecords>();
+            monthRecords.forEach(r => {
+              const key = `${r.user_id}_${toOrgDateKey(r.recorded_at)}`;
+              if (!byUserDay.has(key)) byUserDay.set(key, []);
+              byUserDay.get(key)!.push(r);
+            });
+            byUserDay.forEach((recs) => {
+              for (const pair of pairAttendanceSessions(recs).pairs) {
+                totalMinutesWorked += pair.durationMinutes;
+              }
+            });
+
             byDate.forEach((dayRecs) => {
               const entradas = dayRecs
                 .filter(r => r.record_type === "entrada")
                 .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
-              const salidas = dayRecs
-                .filter(r => r.record_type === "salida")
-                .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
-
-              // Pair each entrada with the next salida
-              const pairs = Math.min(entradas.length, salidas.length);
-              for (let i = 0; i < pairs; i++) {
-                const entryTime = new Date(entradas[i].recorded_at).getTime();
-                const exitTime = new Date(salidas[i].recorded_at).getTime();
-                if (exitTime > entryTime) {
-                  totalMinutesWorked += (exitTime - entryTime) / 60000;
-                }
-              }
-
               // Calculate late minutes for each entrada
               entradas.forEach(entrada => {
                 const recordDate = new Date(entrada.recorded_at);

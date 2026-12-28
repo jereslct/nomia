@@ -25,6 +25,7 @@ interface AttendanceRecord {
   id: string;
   record_type: string;
   recorded_at: string;
+  verification_status?: string;
   location_id: string;
   locations?: {
     name: string;
@@ -71,7 +72,7 @@ const History = () => {
 
       const { data, error } = await supabase
         .from("attendance_records")
-        .select(`id, record_type, recorded_at, location_id, locations (name)`)
+        .select(`id, record_type, recorded_at, verification_status, location_id, locations (name)`)
         .eq("user_id", user.id)
         .gte("recorded_at", startUtcIso)
         .lte("recorded_at", endUtcIso)
@@ -125,7 +126,12 @@ const History = () => {
   const laborSummary = useMemo(
     () =>
       calculateEmployeeLaborSummary(
-        history.map((r) => ({ user_id: user?.id || "", record_type: r.record_type, recorded_at: r.recorded_at }))
+        history.map((r) => ({
+          user_id: user?.id || "",
+          record_type: r.record_type,
+          recorded_at: r.recorded_at,
+          verification_status: r.verification_status,
+        }))
       ),
     [history, user?.id]
   );

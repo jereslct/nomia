@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/offlineQueue";
 import { StatusBadge, TOUCH } from "@/components/ui";
 import { formatMonth } from "@/lib/labels";
+import { EmptyState, ErrorState, LoadingList } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 export default function MisHorasScreen() {
@@ -39,12 +39,13 @@ export default function MisHorasScreen() {
   const [rejected, setRejected] = useState<RejectedClockItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!user) return;
     try {
       const { startIso, endIso } = getArMonthBounds(month);
-      const [{ data }, q, rej] = await Promise.all([
+      const [{ data, error }, q, rej] = await Promise.all([
         supabase
           .from("attendance_records")
           .select("id, user_id, location_id, record_type, recorded_at, verification_status, verification_method, flag_reason")
@@ -57,9 +58,13 @@ export default function MisHorasScreen() {
         loadRejectedScans(),
       ]);
 
-      setRecords((data as RawAttendanceRow[] | null) ?? []);
+      // La cola local se muestra aunque falle la red.
       setPending(q);
       setRejected(rej);
+      setLoadError(Boolean(error));
+      if (!error) setRecords((data as RawAttendanceRow[] | null) ?? []);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -90,31 +95,40 @@ export default function MisHorasScreen() {
         <Text style={styles.subtitle}>Período: {formatMonth(month)} · Hora de Argentina</Text>
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
         ) : (
           <>
-            <View style={styles.kpiGrid}>
-              <View style={styles.kpiCard}>
-                <Text style={styles.kpiLabel}>Normales</Text>
-                <Text style={styles.kpiVal}>{summary.normalHours.toFixed(1)}h</Text>
+            {loadError ? (
+              <ErrorState
+                onRetry={() => {
+                  setLoading(true);
+                  loadData();
+                }}
+              />
+            ) : (
+              <View style={styles.kpiGrid}>
+                <View style={styles.kpiCard}>
+                  <Text style={styles.kpiLabel}>Normales</Text>
+                  <Text style={styles.kpiVal}>{summary.normalHours.toFixed(1)}h</Text>
+                </View>
+                <View style={styles.kpiCard}>
+                  <Text style={styles.kpiLabel}>Extras 50%</Text>
+                  <Text style={[styles.kpiVal, { color: theme.primary }]}>
+                    {summary.extra50Hours.toFixed(1)}h
+                  </Text>
+                </View>
+                <View style={styles.kpiCard}>
+                  <Text style={styles.kpiLabel}>Extras 100%</Text>
+                  <Text style={[styles.kpiVal, { color: theme.warning }]}>
+                    {summary.extra100Hours.toFixed(1)}h
+                  </Text>
+                </View>
+                <View style={styles.kpiCard}>
+                  <Text style={styles.kpiLabel}>Nocturnas</Text>
+                  <Text style={styles.kpiVal}>{summary.nightHours.toFixed(1)}h</Text>
+                </View>
               </View>
-              <View style={styles.kpiCard}>
-                <Text style={styles.kpiLabel}>Extras 50%</Text>
-                <Text style={[styles.kpiVal, { color: theme.primary }]}>
-                  {summary.extra50Hours.toFixed(1)}h
-                </Text>
-              </View>
-              <View style={styles.kpiCard}>
-                <Text style={styles.kpiLabel}>Extras 100%</Text>
-                <Text style={[styles.kpiVal, { color: theme.warning }]}>
-                  {summary.extra100Hours.toFixed(1)}h
-                </Text>
-              </View>
-              <View style={styles.kpiCard}>
-                <Text style={styles.kpiLabel}>Nocturnas</Text>
-                <Text style={styles.kpiVal}>{summary.nightHours.toFixed(1)}h</Text>
-              </View>
-            </View>
+            )}
 
             {pending.length > 0 ? (
               <View style={styles.section}>
@@ -160,38 +174,40 @@ export default function MisHorasScreen() {
               </View>
             ) : null}
 
-            <View style={styles.section}>
-              <Text role="heading" style={styles.sectionTitle}>Historial reciente</Text>
-              {records.length === 0 ? (
-                <Text style={styles.empty}>Todavía no registraste fichadas este mes.</Text>
-              ) : (
-                records.slice(0, 40).map((rec) => {
-                  const flagged = rec.verification_status === "flagged";
-                  return (
-                    <View key={rec.id} style={styles.row}>
-                      <Ionicons aria-hidden
-                        name={
-                          rec.record_type === "entrada"
-                            ? "log-in-outline"
-                            : rec.record_type === "salida"
-                              ? "log-out-outline"
-                              : "cafe-outline"
-                        }
-                        size={20}
-                        color={flagged ? theme.warning : theme.primary}
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.rowTitle}>
-                          {formatRecordTypeLabel(rec.record_type)}
-                        </Text>
-                        <Text style={styles.rowMeta}>{formatArDateTime(rec.recorded_at)} hs</Text>
+            {loadError ? null : (
+              <View style={styles.section}>
+                <Text role="heading" style={styles.sectionTitle}>Historial reciente</Text>
+                {records.length === 0 ? (
+                  <EmptyState text="Todavía no registraste fichadas este mes." />
+                ) : (
+                  records.slice(0, 40).map((rec) => {
+                    const flagged = rec.verification_status === "flagged";
+                    return (
+                      <View key={rec.id} style={styles.row}>
+                        <Ionicons aria-hidden
+                          name={
+                            rec.record_type === "entrada"
+                              ? "log-in-outline"
+                              : rec.record_type === "salida"
+                                ? "log-out-outline"
+                                : "cafe-outline"
+                          }
+                          size={20}
+                          color={flagged ? theme.warning : theme.primary}
+                        />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.rowTitle}>
+                            {formatRecordTypeLabel(rec.record_type)}
+                          </Text>
+                          <Text style={styles.rowMeta}>{formatArDateTime(rec.recorded_at)} hs</Text>
+                        </View>
+                        <StatusBadge status={rec.verification_status || "verified"} />
                       </View>
-                      <StatusBadge status={rec.verification_status || "verified"} />
-                    </View>
-                  );
-                })
-              )}
-            </View>
+                    );
+                  })
+                )}
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -233,5 +249,4 @@ const styles = StyleSheet.create({
   },
   rowTitle: { color: theme.text, fontSize: 14, fontWeight: "600" },
   rowMeta: { color: theme.muted, fontSize: 12, marginTop: 2 },
-  empty: { color: theme.muted, fontSize: 14, paddingVertical: 14 },
 });

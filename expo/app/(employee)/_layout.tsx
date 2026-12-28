@@ -11,7 +11,7 @@ export default function EmployeeTabsLayout() {
         tabBarStyle: {
           backgroundColor: theme.card,
           borderTopColor: theme.border,
-          height: 66,
+          height: 72,
           paddingBottom: 8,
           paddingTop: 6,
         },

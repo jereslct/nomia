@@ -6,13 +6,13 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/lib/authContext";
 import { TOUCH } from "@/components/ui";
+import { Field, useAnnounce } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 export default function LoginScreen() {
@@ -21,13 +21,19 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  useAnnounce(error);
 
   const handleLogin = async () => {
     setError(null);
     if (!email.trim() || !password) {
-      setError("Completá tu correo y contraseña.");
+      setFieldErrors({
+        email: email.trim() ? undefined : "Escribí tu correo.",
+        password: password ? undefined : "Escribí tu contraseña.",
+      });
       return;
     }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const res = await signIn(email, password);
@@ -61,32 +67,34 @@ export default function LoginScreen() {
 
         <View style={styles.card}>
           <Text style={styles.label}>Correo electrónico</Text>
-          <TextInput
+          <Field
             style={styles.input}
             placeholder="nombre@empresa.com"
-            placeholderTextColor={theme.muted}
             aria-label="Correo electrónico"
             value={email}
             onChangeText={setEmail}
+            error={fieldErrors.email}
+            onSubmitEditing={handleLogin}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
           />
 
           <Text style={[styles.label, { marginTop: 14 }]}>Contraseña</Text>
-          <TextInput
+          <Field
             style={styles.input}
             placeholder="Tu contraseña"
-            placeholderTextColor={theme.muted}
             aria-label="Contraseña"
             value={password}
             onChangeText={setPassword}
+            error={fieldErrors.password}
+            onSubmitEditing={handleLogin}
             secureTextEntry
             autoComplete="current-password"
           />
 
           {error ? (
-            <View style={styles.errorBox}>
+            <View style={styles.errorBox} role="alert">
               <Ionicons aria-hidden name="alert-circle-outline" size={16} color={theme.danger} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
@@ -98,7 +106,7 @@ export default function LoginScreen() {
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color={theme.onPrimary} />
+              <ActivityIndicator color={theme.onPrimary} aria-label="Ingresando" />
             ) : (
               <Text style={styles.buttonText}>Ingresar</Text>
             )}

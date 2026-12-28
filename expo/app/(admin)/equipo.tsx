@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/authContext";
 import { SectionTabs, TOUCH } from "@/components/ui";
 import { absenceTypeLabel, formatDate, statusLabel } from "@/lib/labels";
+import { ActionButton, EmptyState, ErrorState, Field, functionErrorMessage, LoadingList, Notice, type NoticeMessage } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type Section = "equipo" | "vacaciones" | "faltas" | "docs";
@@ -57,6 +55,7 @@ export default function EquipoScreen() {
   const [section, setSection] = useState<Section>("equipo");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -68,6 +67,8 @@ export default function EquipoScreen() {
   const [newEmail, setNewEmail] = useState("");
   const [newPass, setNewPass] = useState("");
   const [creating, setCreating] = useState(false);
+  const [errors, setErrors] = useState<{ name?: string; email?: string; pass?: string }>({});
+  const [notice, setNotice] = useState<NoticeMessage>(null);
 
   const loadAll = useCallback(async () => {
     if (!organizationId) {
@@ -106,6 +107,10 @@ export default function EquipoScreen() {
           .limit(50),
       ]);
 
+      const failed = [mRes, aRes, vRes, abRes, dRes].some((res) => res.error);
+      setLoadError(failed);
+      if (failed) return;
+
       const userIds = ((mRes.data as { user_id: string }[] | null) ?? []).map((m) => m.user_id);
       const profMap: Record<string, { full_name: string; email: string }> = {};
       const nameMap: Record<string, string> = {};
@@ -138,6 +143,8 @@ export default function EquipoScreen() {
       setVacations((vRes.data as VacationRow[] | null) ?? []);
       setAbsences((abRes.data as AbsenceRow[] | null) ?? []);
       setDocs((dRes.data as DocRow[] | null) ?? []);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -150,9 +157,16 @@ export default function EquipoScreen() {
 
   const createEmployee = async () => {
     if (!organizationId || !newName.trim() || !newEmail.trim() || newPass.length < 8) {
-      Alert.alert("Datos incompletos", "Completá nombre, email y contraseña (mínimo 8 caracteres).");
+      setNotice(null);
+      setErrors({
+        name: newName.trim() ? undefined : "Escribí el nombre completo.",
+        email: newEmail.trim() ? undefined : "Escribí el correo.",
+        pass: newPass.length >= 8 ? undefined : "La contraseña necesita al menos 8 caracteres.",
+      });
       return;
     }
+    setErrors({});
+    setNotice(null);
     setCreating(true);
     try {
       const { data, error } = await supabase.functions.invoke("create-employee", {
@@ -165,13 +179,13 @@ export default function EquipoScreen() {
       });
       const payload = data as { error?: string; user?: unknown } | null;
       if (error || payload?.error) {
-        Alert.alert("No se pudo crear", payload?.error ?? error?.message ?? "Intentá de nuevo.");
+        setNotice({ tone: "error", text: `No se pudo crear. ${await functionErrorMessage(data, error)}` });
         return;
       }
       setNewName("");
       setNewEmail("");
       setNewPass("");
-      Alert.alert("Empleado creado", "Ya puede ingresar con su correo y contraseña.");
+      setNotice({ tone: "success", text: "Empleado creado. Ya puede ingresar con su correo y contraseña." });
       loadAll();
     } finally {
       setCreating(false);
@@ -247,43 +261,56 @@ export default function EquipoScreen() {
         <SectionTabs label="Secciones de equipo" tabs={tabs} value={section} onChange={setSection} />
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadAll();
+            }}
+          />
         ) : section === "equipo" ? (
           <View style={styles.list}>
             <View style={styles.formCard}>
               <Text role="heading" style={styles.formTitle}>Alta rápida de empleado</Text>
-              <TextInput
+              <Field
                 style={styles.input}
                 placeholder="Nombre completo"
-                placeholderTextColor={theme.muted}
                 aria-label="Nombre completo"
                 value={newName}
                 onChangeText={setNewName}
+                error={errors.name}
               />
-              <TextInput
+              <Field
                 style={styles.input}
                 placeholder="Correo electrónico"
-                placeholderTextColor={theme.muted}
                 aria-label="Correo electrónico del empleado"
                 value={newEmail}
                 onChangeText={setNewEmail}
+                error={errors.email}
                 autoCapitalize="none"
                 keyboardType="email-address"
               />
-              <TextInput
+              <Field
                 style={styles.input}
                 placeholder="Contraseña inicial (mín. 8)"
-                placeholderTextColor={theme.muted}
                 aria-label="Contraseña inicial, mínimo 8 caracteres"
                 value={newPass}
                 onChangeText={setNewPass}
+                error={errors.pass}
                 secureTextEntry
               />
-              <Pressable accessibilityRole="button" style={styles.btn} onPress={createEmployee} disabled={creating}>
-                <Text style={styles.btnText}>{creating ? "Creando..." : "Crear empleado"}</Text>
-              </Pressable>
+              <ActionButton
+                style={styles.btn}
+                onPress={createEmployee}
+                disabled={creating}
+                label="Crear empleado"
+                textStyle={styles.btnText}
+              />
+              <Notice notice={notice} />
             </View>
 
+            {members.length === 0 ? <EmptyState text="Todavía no hay empleados." /> : null}
             {members.map((m) => (
               <View key={m.user_id} style={styles.card}>
                 <Text style={styles.cardTitle}>{m.full_name}</Text>
@@ -298,6 +325,7 @@ export default function EquipoScreen() {
           </View>
         ) : section === "vacaciones" ? (
           <View style={styles.list}>
+            {vacations.length === 0 ? <EmptyState text="No hay pedidos de vacaciones." /> : null}
             {vacations.map((v) => (
               <View key={v.id} style={styles.card}>
                 <Text style={styles.cardTitle}>
@@ -308,24 +336,20 @@ export default function EquipoScreen() {
                 </Text>
                 {v.status === "pending" ? (
                   <View style={styles.actionRow}>
-                    <Pressable accessibilityRole="button"
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                       aria-label={`Aprobar vacaciones de ${names[v.user_id] ?? "Empleado"}`}
                       onPress={() => reviewVacation(v.id, "approved")}
-                    >
-                      <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
-                        Aprobar
-                      </Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button"
+                      label="Aprobar"
+                      textStyle={{ color: theme.success, fontWeight: "700", fontSize: 12 }}
+                    />
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                       aria-label={`Rechazar vacaciones de ${names[v.user_id] ?? "Empleado"}`}
                       onPress={() => reviewVacation(v.id, "rejected")}
-                    >
-                      <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
-                        Rechazar
-                      </Text>
-                    </Pressable>
+                      label="Rechazar"
+                      textStyle={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}
+                    />
                   </View>
                 ) : null}
               </View>
@@ -333,6 +357,7 @@ export default function EquipoScreen() {
           </View>
         ) : section === "faltas" ? (
           <View style={styles.list}>
+            {absences.length === 0 ? <EmptyState text="No hay faltas registradas." /> : null}
             {absences.map((a) => (
               <View key={a.id} style={styles.card}>
                 <Text style={styles.cardTitle}>
@@ -343,24 +368,20 @@ export default function EquipoScreen() {
                 </Text>
                 {a.status === "pending" ? (
                   <View style={styles.actionRow}>
-                    <Pressable accessibilityRole="button"
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                       aria-label={`Justificar la falta de ${names[a.user_id] ?? "Empleado"}`}
                       onPress={() => reviewAbsence(a.id, "approved")}
-                    >
-                      <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
-                        Justificar
-                      </Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button"
+                      label="Justificar"
+                      textStyle={{ color: theme.success, fontWeight: "700", fontSize: 12 }}
+                    />
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                       aria-label={`Rechazar la falta de ${names[a.user_id] ?? "Empleado"}`}
                       onPress={() => reviewAbsence(a.id, "rejected")}
-                    >
-                      <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
-                        Rechazar
-                      </Text>
-                    </Pressable>
+                      label="Rechazar"
+                      textStyle={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}
+                    />
                   </View>
                 ) : null}
               </View>
@@ -368,6 +389,7 @@ export default function EquipoScreen() {
           </View>
         ) : (
           <View style={styles.list}>
+            {docs.length === 0 ? <EmptyState text="No hay documentos cargados." /> : null}
             {docs.map((d) => (
               <View key={d.id} style={styles.card}>
                 <Text style={styles.cardTitle}>{d.title}</Text>
@@ -376,24 +398,20 @@ export default function EquipoScreen() {
                 </Text>
                 {d.status === "pending" ? (
                   <View style={styles.actionRow}>
-                    <Pressable accessibilityRole="button"
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
                       aria-label={`Aprobar ${d.title} de ${names[d.user_id] ?? "Empleado"}`}
                       onPress={() => reviewDoc(d.id, "approved")}
-                    >
-                      <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
-                        Aprobar
-                      </Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button"
+                      label="Aprobar"
+                      textStyle={{ color: theme.success, fontWeight: "700", fontSize: 12 }}
+                    />
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
                       aria-label={`Rechazar ${d.title} de ${names[d.user_id] ?? "Empleado"}`}
                       onPress={() => reviewDoc(d.id, "rejected")}
-                    >
-                      <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
-                        Rechazar
-                      </Text>
-                    </Pressable>
+                      label="Rechazar"
+                      textStyle={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}
+                    />
                   </View>
                 ) : null}
               </View>

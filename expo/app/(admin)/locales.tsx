@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
@@ -25,6 +24,7 @@ import { readForegroundGpsOnce } from "@/lib/foregroundGps";
 import { formatArDateTime } from "@/lib/laborSummary";
 import { SectionTabs, TOUCH } from "@/components/ui";
 import { auditLabel } from "@/lib/labels";
+import { ActionButton, EmptyState, ErrorState, Field, functionErrorMessage, LoadingList } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type Section = "sucursales" | "turnos" | "auditoria" | "cuenta";
@@ -60,12 +60,14 @@ export default function LocalesScreen() {
   const [section, setSection] = useState<Section>("sucursales");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const [locs, setLocs] = useState<LocRow[]>([]);
   const [shifts, setShifts] = useState<ShiftRow[]>([]);
   const [audits, setAudits] = useState<AuditRow[]>([]);
 
   const [newLocName, setNewLocName] = useState("");
+  const [locError, setLocError] = useState<string | null>(null);
   const [bioAvailable, setBioAvailable] = useState(false);
   const [bioOn, setBioOn] = useState(false);
 
@@ -99,9 +101,15 @@ export default function LocalesScreen() {
           .limit(40),
       ]);
 
+      const failed = [lRes, sRes, aRes].some((res) => res.error);
+      setLoadError(failed);
+      if (failed) return;
+
       setLocs((lRes.data as LocRow[] | null) ?? []);
       setShifts((sRes.data as ShiftRow[] | null) ?? []);
       setAudits((aRes.data as AuditRow[] | null) ?? []);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -117,14 +125,19 @@ export default function LocalesScreen() {
   }, [loadAll]);
 
   const createBranch = async () => {
-    if (!user || !organizationId || !newLocName.trim()) return;
+    if (!user || !organizationId) return;
+    if (!newLocName.trim()) {
+      setLocError("Escribí el nombre de la sucursal.");
+      return;
+    }
+    setLocError(null);
     const { error } = await supabase.from("locations").insert({
       organization_id: organizationId,
       name: newLocName.trim(),
       created_by: user.id,
       is_active: true,
     });
-    if (error) Alert.alert("Error", error.message);
+    if (error) setLocError(`No se pudo agregar. ${error.message}`);
     else {
       setNewLocName("");
       loadAll();
@@ -170,7 +183,7 @@ export default function LocalesScreen() {
       });
       const payload = data as { success?: boolean; error?: string } | null;
       if (error || !payload?.success) {
-        Alert.alert("No se pudo eliminar", payload?.error ?? error?.message ?? "Intentá de nuevo.");
+        Alert.alert("No se pudo eliminar", await functionErrorMessage(data, error));
         return;
       }
       setDeleteModal(false);
@@ -207,23 +220,33 @@ export default function LocalesScreen() {
         <SectionTabs label="Secciones de locales" tabs={tabs} value={section} onChange={setSection} />
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError && section !== "cuenta" ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadAll();
+            }}
+          />
         ) : section === "sucursales" ? (
           <View style={styles.list}>
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Nueva sucursal</Text>
-              <TextInput
+              <Field
                 style={styles.input}
                 placeholder="Ej. Local Palermo"
-                placeholderTextColor={theme.muted}
                 aria-label="Nombre de la sucursal"
                 value={newLocName}
                 onChangeText={setNewLocName}
+                error={locError}
               />
-              <Pressable accessibilityRole="button" style={styles.btn} onPress={createBranch}>
-                <Text style={styles.btnText}>Agregar sucursal</Text>
-              </Pressable>
+              <ActionButton style={styles.btn} onPress={createBranch}
+                label="Agregar sucursal"
+                textStyle={styles.btnText}
+              />
             </View>
+
+            {locs.length === 0 ? <EmptyState text="Todavía no hay sucursales." /> : null}
 
             {locs.map((loc) => (
               <View key={loc.id} style={styles.card}>
@@ -235,12 +258,14 @@ export default function LocalesScreen() {
                     : "QR Dinámico Rotativo"}
                 </Text>
                 <View style={styles.actionRow}>
-                  <Pressable accessibilityRole="button" style={styles.smallBtn} aria-label={`Cambiar modo de ${loc.name}`} onPress={() => toggleMode(loc)}>
-                    <Text style={styles.smallBtnText}>Cambiar modo</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" style={styles.smallBtn} aria-label={`Fijar GPS aquí para ${loc.name}`} onPress={() => saveBranchGps(loc)}>
-                    <Text style={styles.smallBtnText}>Fijar GPS aquí</Text>
-                  </Pressable>
+                  <ActionButton style={styles.smallBtn} aria-label={`Cambiar modo de ${loc.name}`} onPress={() => toggleMode(loc)}
+                    label="Cambiar modo"
+                    textStyle={styles.smallBtnText}
+                  />
+                  <ActionButton style={styles.smallBtn} aria-label={`Fijar GPS aquí para ${loc.name}`} onPress={() => saveBranchGps(loc)}
+                    label="Fijar GPS aquí"
+                    textStyle={styles.smallBtnText}
+                  />
                 </View>
               </View>
             ))}
@@ -248,7 +273,7 @@ export default function LocalesScreen() {
         ) : section === "turnos" ? (
           <View style={styles.list}>
             {shifts.length === 0 ? (
-              <Text style={styles.empty}>No hay turnos configurados aún.</Text>
+              <EmptyState text="No hay turnos configurados aún." />
             ) : (
               shifts.map((s) => (
                 <View key={s.id} style={styles.card}>
@@ -263,7 +288,7 @@ export default function LocalesScreen() {
         ) : section === "auditoria" ? (
           <View style={styles.list}>
             {audits.length === 0 ? (
-              <Text style={styles.empty}>Sin correcciones ni alertas registradas.</Text>
+              <EmptyState text="Sin correcciones ni alertas registradas." />
             ) : (
               audits.map((a) => (
                 <View key={a.id} style={styles.card}>
@@ -340,13 +365,13 @@ export default function LocalesScreen() {
               <Pressable accessibilityRole="button" style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setDeleteModal(false)}>
                 <Text style={styles.secondaryBtnText}>Cancelar</Text>
               </Pressable>
-              <Pressable accessibilityRole="button"
+              <ActionButton
                 style={[styles.confirmDeleteBtn, { flex: 1 }]}
                 onPress={handleDeleteAccount}
                 disabled={deleting || deleteWord.trim().toUpperCase() !== "ELIMINAR"}
-              >
-                <Text style={styles.confirmDeleteText}>{deleting ? "Eliminando..." : "Eliminar"}</Text>
-              </Pressable>
+                label="Eliminar"
+                textStyle={styles.confirmDeleteText}
+              />
             </View>
           </View>
         </View>
@@ -427,7 +452,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   dangerBtnText: { color: theme.danger, fontWeight: "700", fontSize: 14 },
-  empty: { color: theme.muted, fontSize: 14, paddingVertical: 14 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: theme.overlay,

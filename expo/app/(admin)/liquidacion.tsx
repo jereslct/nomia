@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -22,6 +21,7 @@ import {
 } from "@/lib/laborSummary";
 import { TOUCH } from "@/components/ui";
 import { formatMonth } from "@/lib/labels";
+import { ActionButton, EmptyState, ErrorState, LoadingList } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type EmployeePayrollRow = {
@@ -42,6 +42,7 @@ export default function LiquidacionScreen() {
   const [rows, setRows] = useState<EmployeePayrollRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!organizationId) {
@@ -51,7 +52,7 @@ export default function LiquidacionScreen() {
     }
     try {
       const { startIso, endIso } = getArMonthBounds(month);
-      const [{ data: locs }, { data: recs }] = await Promise.all([
+      const [locRes, recRes] = await Promise.all([
         supabase.from("locations").select("id").eq("organization_id", organizationId),
         supabase
           .from("attendance_records")
@@ -61,6 +62,12 @@ export default function LiquidacionScreen() {
           .order("recorded_at", { ascending: true })
           .limit(2000),
       ]);
+
+      const failed = Boolean(locRes.error || recRes.error);
+      setLoadError(failed);
+      if (failed) return;
+      const locs = locRes.data;
+      const recs = recRes.data;
 
       const locIds = new Set(((locs as { id: string }[] | null) ?? []).map((l) => l.id));
       const grouped = new Map<string, RawAttendanceRow[]>();
@@ -92,6 +99,8 @@ export default function LiquidacionScreen() {
         .sort((a, b) => a.name.localeCompare(b.name));
 
       setRows(computed);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -142,15 +151,23 @@ export default function LiquidacionScreen() {
           </Pressable>
         </View>
 
-        <Pressable accessibilityRole="button" style={styles.shareBtn} onPress={shareCsv} disabled={rows.length === 0}>
-          <Ionicons aria-hidden name="share-outline" size={18} color={theme.onPrimary} />
-          <Text style={styles.shareBtnText}>Compartir resumen CSV al contador</Text>
-        </Pressable>
+        <ActionButton style={styles.shareBtn} onPress={shareCsv} disabled={loadError || rows.length === 0}
+          label="Compartir resumen CSV al contador"
+          textStyle={styles.shareBtnText}
+          icon={<Ionicons aria-hidden name="share-outline" size={18} color={theme.onPrimary} />}
+        />
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadData();
+            }}
+          />
         ) : rows.length === 0 ? (
-          <Text style={styles.empty}>No hay fichadas en {formatMonth(month)}.</Text>
+          <EmptyState text={`No hay fichadas en ${formatMonth(month)}.`} />
         ) : (
           rows.map((row) => (
             <View key={row.userId} style={styles.card}>
@@ -229,5 +246,4 @@ const styles = StyleSheet.create({
   alertPillText: { color: theme.danger, fontSize: 12, fontWeight: "700" },
   statsRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   stat: { fontVariant: ["tabular-nums"], color: theme.muted, fontSize: 13, fontWeight: "600" },
-  empty: { color: theme.muted, fontSize: 14, paddingVertical: 14 },
 });

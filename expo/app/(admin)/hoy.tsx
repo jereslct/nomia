@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   RefreshControl,
@@ -21,6 +20,7 @@ import {
 } from "@/lib/laborSummary";
 import { StatusBadge, TOUCH } from "@/components/ui";
 import { flagReasonLabel } from "@/lib/labels";
+import { ActionButton, ErrorState, LoadingList } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type LocationRow = { id: string; name: string; is_active: boolean };
@@ -35,6 +35,7 @@ export default function HoyScreen() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!organizationId) {
@@ -46,7 +47,7 @@ export default function HoyScreen() {
       const todayStart = currentArTodayStartIso();
       const since48h = new Date(Date.now() - 48 * 3600_000).toISOString();
 
-      const [{ data: locs }, { data: recs }, { data: members }] = await Promise.all([
+      const [locRes, recRes, memberRes] = await Promise.all([
         supabase
           .from("locations")
           .select("id, name, is_active")
@@ -64,6 +65,13 @@ export default function HoyScreen() {
           .eq("organization_id", organizationId)
           .eq("status", "accepted"),
       ]);
+
+      const failed = [locRes, recRes, memberRes].some((res) => res.error);
+      setLoadError(failed);
+      if (failed) return;
+      const locs = locRes.data;
+      const recs = recRes.data;
+      const members = memberRes.data;
 
       const activeLocs = ((locs as LocationRow[] | null) ?? []).filter((l) => l.is_active);
       const locIds = new Set(activeLocs.map((l) => l.id));
@@ -102,6 +110,8 @@ export default function HoyScreen() {
         }
         setNames(map);
       }
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -225,9 +235,74 @@ export default function HoyScreen() {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadData();
+            }}
+          />
         ) : (
           <>
+            {flagged.length > 0 || forgotten.length > 0 ? (
+              <View style={styles.section}>
+                <Text role="heading" style={[styles.sectionTitle, { color: theme.warning }]}>
+                  Alertas para resolver ({flagged.length + forgotten.length})
+                </Text>
+
+                {flagged.map((rec) => (
+                  <View key={rec.id} style={[styles.alertCard, { borderColor: theme.warning }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>
+                        {names[rec.user_id] ?? "Empleado"} · {formatRecordTypeLabel(rec.record_type)}
+                      </Text>
+                      <Text style={styles.cardMeta}>
+                        {formatArDateTime(rec.recorded_at)} hs ·{" "}
+                        {rec.flag_reason ? flagReasonLabel(rec.flag_reason) : "Para revisar"}
+                      </Text>
+                    </View>
+                    <View style={styles.actionRow}>
+                      <ActionButton
+                        style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
+                        aria-label={`Aprobar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
+                        onPress={() => reviewFlagged(rec, true)}
+                        label="Aprobar"
+                        textStyle={{ color: theme.success, fontWeight: "700", fontSize: 12 }}
+                      />
+                      <ActionButton
+                        style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
+                        aria-label={`Rechazar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
+                        onPress={() => reviewFlagged(rec, false)}
+                        label="Rechazar"
+                        textStyle={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}
+                      />
+                    </View>
+                  </View>
+                ))}
+
+                {forgotten.map((rec) => (
+                  <View key={`f-${rec.id}`} style={[styles.alertCard, { borderColor: theme.danger }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>
+                        {names[rec.user_id] ?? "Empleado"} · Posible olvido de salida
+                      </Text>
+                      <Text style={styles.cardMeta}>
+                        Entrada abierta desde {formatArDateTime(rec.recorded_at)} hs
+                      </Text>
+                    </View>
+                    <ActionButton
+                      style={[styles.actionBtn, { backgroundColor: theme.primarySoft }]}
+                      aria-label={`Cerrar salida de ${names[rec.user_id] ?? "Empleado"}`}
+                      onPress={() => closeForgottenExit(rec)}
+                      label="Cerrar salida ahora"
+                      textStyle={{ color: theme.primary, fontWeight: "700", fontSize: 12 }}
+                    />
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
             <View style={styles.section}>
               <Text role="heading" style={styles.sectionTitle}>Aperturas de hoy</Text>
               {branchStatus.length === 0 ? (
@@ -251,70 +326,6 @@ export default function HoyScreen() {
                 ))
               )}
             </View>
-
-            {flagged.length > 0 || forgotten.length > 0 ? (
-              <View style={styles.section}>
-                <Text role="heading" style={[styles.sectionTitle, { color: theme.warning }]}>
-                  Alertas para resolver ({flagged.length + forgotten.length})
-                </Text>
-
-                {flagged.map((rec) => (
-                  <View key={rec.id} style={[styles.alertCard, { borderColor: theme.warning }]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle}>
-                        {names[rec.user_id] ?? "Empleado"} · {formatRecordTypeLabel(rec.record_type)}
-                      </Text>
-                      <Text style={styles.cardMeta}>
-                        {formatArDateTime(rec.recorded_at)} hs ·{" "}
-                        {rec.flag_reason ? flagReasonLabel(rec.flag_reason) : "Para revisar"}
-                      </Text>
-                    </View>
-                    <View style={styles.actionRow}>
-                      <Pressable accessibilityRole="button"
-                        style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
-                        aria-label={`Aprobar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
-                        onPress={() => reviewFlagged(rec, true)}
-                      >
-                        <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
-                          Aprobar
-                        </Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button"
-                        style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
-                        aria-label={`Rechazar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
-                        onPress={() => reviewFlagged(rec, false)}
-                      >
-                        <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
-                          Rechazar
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                ))}
-
-                {forgotten.map((rec) => (
-                  <View key={`f-${rec.id}`} style={[styles.alertCard, { borderColor: theme.danger }]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle}>
-                        {names[rec.user_id] ?? "Empleado"} · Posible olvido de salida
-                      </Text>
-                      <Text style={styles.cardMeta}>
-                        Entrada abierta desde {formatArDateTime(rec.recorded_at)} hs
-                      </Text>
-                    </View>
-                    <Pressable accessibilityRole="button"
-                      style={[styles.actionBtn, { backgroundColor: theme.primarySoft }]}
-                      aria-label={`Cerrar salida de ${names[rec.user_id] ?? "Empleado"}`}
-                      onPress={() => closeForgottenExit(rec)}
-                    >
-                      <Text style={{ color: theme.primary, fontWeight: "700", fontSize: 12 }}>
-                        Cerrar salida ahora
-                      </Text>
-                    </Pressable>
-                  </View>
-                ))}
-              </View>
-            ) : null}
 
             <View style={styles.section}>
               <Text role="heading" style={styles.sectionTitle}>Movimientos de hoy ({todayRecords.length})</Text>

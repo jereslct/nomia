@@ -140,3 +140,33 @@ describe("laborEngineAr (Ley 11.544 y LCT Argentina)", () => {
     expect(minutesToDecimalHours(90)).toBe(1.5);
   });
 });
+
+describe("fichadas rechazadas", () => {
+  const rec = (record_type: string, hour: number, verification_status = "verified") => ({
+    user_id: "u",
+    record_type,
+    recorded_at: `2026-12-09T${String(hour).padStart(2, "0")}:00:00Z`,
+    verification_status,
+  });
+  const worked = (records: ReturnType<typeof rec>[]) => calculateEmployeeLaborSummary(records).workedMinutes;
+
+  it("un turno rechazado no suma horas ni días", () => {
+    const summary = calculateEmployeeLaborSummary([rec("entrada", 12, "rejected"), rec("salida", 16, "rejected")]);
+    expect(summary.workedMinutes).toBe(0);
+    expect(summary.daysWorked).toBe(0);
+  });
+
+  it("con la entrada rechazada, la salida y las pausas sueltas no suman", () => {
+    expect(worked([rec("entrada", 12, "rejected"), rec("pausa_inicio", 13), rec("pausa_fin", 14), rec("salida", 16)])).toBe(0);
+  });
+
+  it("una pausa rechazada no descuenta ni borra horas", () => {
+    expect(worked([rec("entrada", 12), rec("pausa_inicio", 13, "rejected"), rec("pausa_fin", 14), rec("salida", 16)])).toBe(240);
+  });
+
+  it("con alerta, pendientes y aprobadas siguen sumando", () => {
+    for (const status of ["flagged", "pending", "approved"]) {
+      expect(worked([rec("entrada", 12, status), rec("salida", 16, status)])).toBe(240);
+    }
+  });
+});

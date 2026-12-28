@@ -65,6 +65,7 @@ const Dashboard = () => {
           user_id,
           record_type,
           recorded_at,
+          verification_status,
           location_id,
           locations (name, organization_id, organizations (name))
         `
@@ -122,7 +123,7 @@ const Dashboard = () => {
 
       let query = supabase
         .from("attendance_records")
-        .select("user_id, record_type, recorded_at")
+        .select("user_id, record_type, recorded_at, verification_status")
         .gte("recorded_at", startUtcIso)
         .lte("recorded_at", endUtcIso)
         .order("recorded_at", { ascending: true });

@@ -76,7 +76,7 @@ const Employee = () => {
       const { dateKey, lookbackUtcIso } = getOrgDayBoundsUtc();
       const { data: recentRecords } = await supabase
         .from("attendance_records")
-        .select(`record_type, recorded_at, locations (name)`)
+        .select(`record_type, recorded_at, verification_status, locations (name)`)
         .eq("user_id", user.id)
         .gte("recorded_at", lookbackUtcIso)
         .order("recorded_at", { ascending: true });

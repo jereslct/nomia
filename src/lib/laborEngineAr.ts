@@ -164,9 +164,10 @@ function buildWorkSessions(
   rules: LaborRulesAr
 ): { sessions: WorkSession[]; restViolations: RestViolation[]; userId: string } {
   const userId = records[0]?.user_id ?? "";
-  const sorted = [...records].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()
-  );
+  // Las rechazadas por el encargado no suman; con alerta o pendientes sí.
+  const sorted = records
+    .filter((r) => r.verification_status !== "rejected")
+    .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
 
   const maxMs = rules.maxSessionHours * 60 * 60 * 1000;
   const sessions: WorkSession[] = [];

@@ -1,4 +1,4 @@
-GET /rest/v1/attendance_records?select=id,record_type,recorded_at,location_id,locations(name)&user_id=eq.00000000-0000-4000-8000-000000000001&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z&order=recorded_at.desc&offset=0&limit=20
+GET /rest/v1/attendance_records?select=id,record_type,recorded_at,verification_status,location_id,locations(name)&user_id=eq.00000000-0000-4000-8000-000000000001&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z&order=recorded_at.desc&offset=0&limit=20
 GET /rest/v1/profiles?select=*&user_id=eq.00000000-0000-4000-8000-000000000001
 GET /rest/v1/user_roles?select=role&user_id=eq.00000000-0000-4000-8000-000000000001
 HEAD /rest/v1/attendance_records?select=id&user_id=eq.00000000-0000-4000-8000-000000000001&recorded_at=gte.2026-12-01T03:00:00.000Z&recorded_at=lte.2027-01-01T02:59:59.999Z

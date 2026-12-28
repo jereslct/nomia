@@ -5,6 +5,7 @@ export interface AttendanceRecord {
   user_id?: string;
   record_type: string;
   recorded_at: string;
+  verification_status?: string;
   location_id: string;
   locations?: {
     name: string;

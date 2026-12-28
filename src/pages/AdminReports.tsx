@@ -183,7 +183,7 @@ const fetchRecords = async (orgIds: string[]) => {
 
       const { data, error } = await supabase
         .from("attendance_records")
-        .select("id, user_id, record_type, recorded_at, location_id")
+        .select("id, user_id, record_type, recorded_at, location_id, verification_status")
         .in("location_id", locationIds)
         .gte("recorded_at", start.toISOString())
         .lte("recorded_at", end.toISOString())
@@ -506,6 +506,7 @@ const fetchRecords = async (orgIds: string[]) => {
         recorded_at: r.recorded_at,
         location_id: r.location_id,
         location_name: locations.get(r.location_id)?.name,
+        verification_status: r.verification_status,
       });
     }
 

@@ -128,3 +128,21 @@ describe("attendanceTime (America/Argentina/Buenos_Aires)", () => {
     expect(isExitEarly("2026-12-28T09:10:00.000Z", nightShift, DEFAULT_TIMEZONE)).toBe(false); // 06:10 ART
   });
 });
+
+describe("pairAttendanceSessions y fichadas rechazadas", () => {
+  const rec = (record_type: string, hour: number, verification_status?: string) => ({
+    record_type,
+    recorded_at: `2026-12-09T${String(hour).padStart(2, "0")}:00:00Z`,
+    verification_status,
+  });
+
+  it("no forma sesiones con fichadas rechazadas", () => {
+    expect(pairAttendanceSessions([rec("entrada", 12, "rejected"), rec("salida", 16)]).pairs).toHaveLength(0);
+    expect(pairAttendanceSessions([rec("entrada", 12), rec("salida", 16, "rejected")]).pairs).toHaveLength(0);
+  });
+
+  it("una salida rechazada no reemplaza a la válida posterior", () => {
+    const { pairs } = pairAttendanceSessions([rec("entrada", 12), rec("salida", 13, "rejected"), rec("salida", 16, "flagged")]);
+    expect(pairs.map((p) => p.durationMinutes)).toEqual([240]);
+  });
+});

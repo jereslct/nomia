@@ -34,7 +34,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ArrowLeft, MapPin, Plus, Loader2, Building2, ChevronRight, Pencil, Trash2, ToggleLeft, ToggleRight, Printer } from "lucide-react";
+import { MapPin, Plus, Loader2, Building2, ChevronRight, Pencil, Trash2, ToggleLeft, ToggleRight, Printer } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildStaticPosterPayload } from "@/lib/geofence";
 import QRCode from "react-qr-code";
@@ -45,6 +45,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getOrgDayBoundsUtc } from "@/lib/attendanceTime";
 import { z } from "zod";
+import { PageHeader } from "@/components/PageHeader";
 
 interface Organization {
   id: string;
@@ -378,21 +379,9 @@ const AdminLocations = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Ubicaciones — Nomia" description="Administrá las sucursales y ubicaciones de fichaje." path="/admin/ubicaciones" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="font-bold text-lg">Gestión de Ubicaciones</h1>
-            <p className="text-xs text-muted-foreground">Administrá las sedes y oficinas de tu organización</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Gestión de Ubicaciones" subtitle="Administrá las sedes y oficinas de tu organización" backTo={ROUTES.PANEL} />
 
-      <main className="container mx-auto px-4 py-8 space-y-8">
+      <main className="container mx-auto px-4 max-w-6xl py-8 space-y-8">
         {/* Organization Selector */}
         {isLoadingOrgs ? (
           <ListSkeleton />

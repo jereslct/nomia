@@ -7,22 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import {
-  ArrowLeft,
-  Camera,
-  Loader2,
-  Save,
-  User,
-  Check,
-  X,
-  Shield,
-  ShieldCheck,
-  Briefcase,
-  KeyRound,
-  CheckCircle,
-  AlertCircle,
-  Trash2,
-} from "lucide-react";
+import { Camera, Loader2, Save, User, Check, X, Shield, ShieldCheck, Briefcase, KeyRound, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import ReactCrop, { Crop, PixelCrop, centerCrop, makeAspectCrop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
+import { PageHeader } from "@/components/PageHeader";
 
 function centerAspectCrop(
   mediaWidth: number,
@@ -361,21 +347,9 @@ const Profile = () => {
     <div className="min-h-screen bg-background">
     <Seo title="Mi perfil — Nomia" description="Gestioná tu perfil y datos personales." path="/perfil" noindex />
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild aria-label="Volver" className="lg:hidden">
-            <Link to={ROUTES.PANEL}>
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="font-bold text-lg">Mi Perfil</h1>
-            <p className="text-xs text-muted-foreground">Editá tu información personal</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Mi Perfil" subtitle="Editá tu información personal" backTo={ROUTES.PANEL} width="narrow" />
 
-      <main className="container mx-auto px-4 py-8 max-w-lg space-y-6">
+      <main className="container mx-auto px-4 py-8 max-w-3xl space-y-6">
         <Card className="glass-card">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">

@@ -3,15 +3,16 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, RefreshCw, Clock, Copy, Check, Loader2, Shield, MapPin, Timer, Maximize, Minimize, KeyRound, QrCode, CheckCircle2, Delete } from "lucide-react";
+import { RefreshCw, Clock, Copy, Check, Loader2, Shield, MapPin, Timer, Maximize, Minimize, KeyRound, QrCode, CheckCircle2, Delete } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import QRCode from "react-qr-code";
+import { PageHeader } from "@/components/PageHeader";
 
 interface LocationOption {
   id: string;
@@ -493,18 +494,7 @@ const AdminQR = () => {
     <div className="min-h-screen bg-background">
     <Seo title="Gestión de QR — Nomia" description="Generá y administrá los códigos QR de asistencia." path="/admin/qr" noindex />
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="font-bold text-lg">Código QR Seguro</h1>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Código QR Seguro" backTo={ROUTES.PANEL} width="narrow" />
 
       <main className="container mx-auto px-4 py-8 max-w-lg">
         <div className="space-y-6">

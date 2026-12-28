@@ -4,7 +4,7 @@ import { Seo } from "@/components/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Search, Users, RefreshCw } from "lucide-react";
+import { Loader2, Search, Users, RefreshCw } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -51,6 +51,7 @@ import { GlobalStats } from "./admin-reports/GlobalStats";
 import { ReportFilters } from "./admin-reports/ReportFilters";
 import { ReportTabs } from "./admin-reports/ReportTabs";
 import { PERIOD_OPTIONS, getActiveOrgIds, type AttendanceRecord, type DailyData, type EmployeeReport, type LocationInfo, type OrgInfo, type PeriodType, type ProfileInfo } from "./admin-reports/shared";
+import { PageHeader } from "@/components/PageHeader";
 
 const AdminReports = () => {
   const navigate = useNavigate();
@@ -607,20 +608,7 @@ const fetchRecords = async (orgIds: string[]) => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Reportes de asistencia — Nomia" description="Reportes y estadísticas de asistencia del personal." path="/admin/reportes" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon" className="lg:hidden">
-              <Link to={ROUTES.PANEL} aria-label="Volver">
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-bold text-lg">Reportes</h1>
-              <p className="text-xs text-muted-foreground">{periodLabel}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+      <PageHeader title="Reportes" subtitle={periodLabel} backTo={ROUTES.PANEL}>
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={handleRefresh} disabled={loadingData} aria-label="Actualizar datos">
               <RefreshCw className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`} />
             </Button>
@@ -637,11 +625,9 @@ const fetchRecords = async (orgIds: string[]) => {
               handlePrintMonthlyPdf={handlePrintMonthlyPdf}
               handlePrintCircular={handlePrintCircular}
             />
-          </div>
-        </div>
-      </header>
+      </PageHeader>
 
-      <main className="container mx-auto px-4 py-6 max-w-7xl space-y-6">
+      <main className="container mx-auto px-4 py-6 max-w-6xl space-y-6">
         {organizations.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="py-12 text-center">

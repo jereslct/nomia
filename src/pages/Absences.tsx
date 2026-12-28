@@ -15,19 +15,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import {
-  ArrowLeft,
-  AlertTriangle,
-  CheckCircle,
-  FileText,
-  Loader2,
-  Stethoscope,
-  Baby,
-  MoreHorizontal,
-  Upload,
-  Paperclip,
-} from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { AlertTriangle, CheckCircle, FileText, Loader2, Stethoscope, Baby, MoreHorizontal, Upload, Paperclip } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { useAbsences, Absence, AbsenceType } from "@/hooks/useAbsences";
@@ -36,6 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { openStorageFile } from "@/lib/storageFiles";
+import { PageHeader } from "@/components/PageHeader";
 
 const TYPE_CONFIG: Record<AbsenceType, { label: string; color: string; icon: React.ElementType }> = {
   unjustified: { label: "Sin justificar", color: "bg-destructive/10 text-destructive border-destructive/30", icon: AlertTriangle },
@@ -146,19 +136,7 @@ const Absences = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Mis ausencias — Nomia" description="Consultá y registrá tus ausencias y certificados." path="/ausencias" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="font-bold text-lg">Mis Faltas</h1>
-            <p className="text-xs text-muted-foreground">Registro de inasistencias</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Mis Faltas" subtitle="Registro de inasistencias" backTo={ROUTES.PANEL} width="narrow" />
 
       <main className="container mx-auto px-4 py-6 max-w-3xl space-y-6">
         {/* Summary cards */}

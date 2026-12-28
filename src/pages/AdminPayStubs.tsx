@@ -2,7 +2,7 @@ import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { EmployeesTabs } from "@/components/EmployeesTabs";
 import { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+
 import { ROUTES } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,21 +31,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  ArrowLeft,
-  Upload,
-  Trash2,
-  Search,
-  FileText,
-  Loader2,
-  CheckCircle,
-  Clock,
-  BarChart3,
-} from "lucide-react";
+import { Upload, Trash2, Search, FileText, Loader2, CheckCircle, Clock, BarChart3 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePayStubs } from "@/hooks/usePayStubs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/PageHeader";
 
 const MONTH_NAMES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -214,30 +205,14 @@ const AdminPayStubs = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Gestión de recibos — Nomia" description="Cargá y gestioná los recibos de sueldo del personal." path="/admin/recibos" noindex />
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
-        <div className="mb-6"><EmployeesTabs /></div>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon" className="shrink-0">
-              <Link to={ROUTES.ADMIN} aria-label="Volver">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-                Recibos de Sueldo
-              </h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Gestioná los recibos de sueldo de tus empleados
-              </p>
-            </div>
-          </div>
-          <Button onClick={() => setDialogOpen(true)} className="gap-2">
+      <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+        <PageHeader title="Recibos de Sueldo" subtitle="Gestioná los recibos de sueldo de tus empleados" backTo={ROUTES.ADMIN}>
+          <Button aria-label="Subir Recibo" onClick={() => setDialogOpen(true)} className="gap-2">
             <Upload className="h-4 w-4" />
-            Subir Recibo
+            <span className="hidden sm:inline">Subir Recibo</span>
           </Button>
-        </div>
-
+        </PageHeader>
+        <div className="mb-6"><EmployeesTabs /></div>
         <div className="grid gap-4 sm:grid-cols-3 mb-6">
           <Card>
             <CardContent className="flex items-center gap-3 p-4">

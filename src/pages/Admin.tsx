@@ -2,7 +2,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw, Users, Loader2, BarChart3, ClipboardPen } from "lucide-react";
+import { RefreshCw, Users, Loader2, BarChart3, ClipboardPen } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,6 +19,7 @@ import { LiveMonitor } from "./admin/LiveMonitor";
 import { ManualRecordDialog } from "./admin/ManualRecordDialog";
 import { StatusCards } from "./admin/StatusCards";
 import { formatTime, isLateForSchedule, type AttendanceRecord, type EmployeeStatus, type LocationOption, type StatusFilter } from "./admin/shared";
+import { PageHeader } from "@/components/PageHeader";
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -614,20 +615,7 @@ const Admin = () => {
     <div className="min-h-screen bg-background">
     <Seo title="Panel de administración — Nomia" description="Gestioná empleados, asistencia y configuración de tu organización." path="/admin" noindex />
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon" className="lg:hidden">
-              <Link to={ROUTES.PANEL} aria-label="Volver">
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-bold text-lg">En vivo</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">Quién está hoy y qué falta resolver</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+      <PageHeader title="En vivo" subtitle="Quién está hoy y qué falta resolver" backTo={ROUTES.PANEL}>
             <Button variant="outline" size="icon" className="sm:hidden" onClick={() => openManualDialog()} aria-label="Registro Manual">
               <ClipboardPen className="w-4 h-4" />
             </Button>
@@ -647,11 +635,9 @@ const Admin = () => {
             <Button variant="outline" size="icon" className="h-9 w-9 sm:h-9 sm:w-9" onClick={fetchTodayAttendance} disabled={isLoadingData} aria-label="Actualizar">
               <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
             </Button>
-          </div>
-        </div>
-      </header>
+      </PageHeader>
 
-      <main className="container mx-auto px-4 py-8 space-y-8">
+      <main className="container mx-auto px-4 max-w-6xl py-8 space-y-8">
         {loadFailed && <ErrorState message="No se pudo cargar la asistencia de hoy. Lo que ves puede estar desactualizado." onRetry={fetchTodayAttendance} />}
         {/* Quick Navigation */}
         <div className="flex flex-wrap gap-2 lg:hidden">

@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Camera, CheckCircle, XCircle, Loader2, Copy, Check, Shield, AlertTriangle, Pause } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Camera, CheckCircle, XCircle, Loader2, Copy, Check, Shield, AlertTriangle, Pause } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { useQrScanner, type DesiredScanEvent } from "@/hooks/useQrScanner";
+import { PageHeader } from "@/components/PageHeader";
 
 const ScanQR = () => {
   const navigate = useNavigate();
@@ -33,15 +34,7 @@ const ScanQR = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Escanear QR — Nomia" description="Fichá tu entrada o salida escaneando el código QR." path="/escanear" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden"><Link to={ROUTES.PANEL} aria-label="Volver"><ArrowLeft className="w-5 h-5" /></Link></Button>
-          <div>
-            <h1 className="font-bold text-lg">Escanear QR</h1>
-            <p className="text-xs text-muted-foreground">Marcá tu entrada o salida</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Escanear QR" subtitle="Marcá tu entrada o salida" backTo={ROUTES.PANEL} width="narrow" />
 
       <main className="container mx-auto px-4 py-8 max-w-md">
         <Card className="glass-card overflow-hidden">
@@ -124,7 +117,7 @@ const ScanQR = () => {
                   </div>
                   <div className="text-center space-y-1">
                     <p
-                      className={`font-semibold ${
+                      className={`text-2xl font-bold ${
                         scanner.verificationStatus === "flagged" ? "text-warning" : "text-success"
                       }`}
                     >
@@ -136,7 +129,7 @@ const ScanQR = () => {
                             ? "Vuelta de pausa registrada"
                             : "¡Salida registrada!"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-base text-muted-foreground">
                       {scanner.verificationStatus === "flagged"
                         ? "Sin señal GPS óptima — queda para aprobación del encargado en 1 toque."
                         : "Redirigiendo..."}
@@ -150,8 +143,8 @@ const ScanQR = () => {
                     <XCircle className="w-8 h-8 text-destructive-foreground" />
                   </div>
                   <div className="text-center w-full">
-                    <p className="font-semibold text-destructive mb-1">Error</p>
-                    <p className="text-xs text-muted-foreground mb-2 px-2 line-clamp-2">{scanner.errorMessage || "Código inválido"}</p>
+                    <p className="text-2xl font-bold text-destructive mb-1">Error</p>
+                    <p className="text-base text-foreground mb-2 px-2 line-clamp-3">{scanner.errorMessage || "Código inválido"}</p>
                     {scanner.errorCode && (
                       <div className="bg-destructive/20 rounded-lg p-2 mx-2">
                         <p className="text-xs text-destructive font-mono break-all mb-2">{scanner.errorCode}</p>
@@ -167,7 +160,7 @@ const ScanQR = () => {
 
             <div className="space-y-3">
               {scanner.status === "idle" && (
-                <Button variant="hero" size="lg" className="w-full" onClick={scanner.startScanning} disabled={scanner.isInitializing}>
+                <Button variant="hero" size="xl" className="w-full h-16 text-lg" onClick={scanner.startScanning} disabled={scanner.isInitializing}>
                   {scanner.isInitializing ? <><Loader2 className="w-5 h-5 animate-spin" />Iniciando...</> : <><Camera className="w-5 h-5" />Activar Cámara</>}
                 </Button>
               )}

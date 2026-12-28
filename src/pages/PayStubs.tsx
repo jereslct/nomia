@@ -1,14 +1,15 @@
 import { Seo } from "@/components/Seo";
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+
 import { ROUTES } from "@/lib/routes";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Download, FileText, Loader2 } from "lucide-react";
+import { Download, FileText, Loader2 } from "lucide-react";
 import { usePayStubs } from "@/hooks/usePayStubs";
 import { openStorageFile } from "@/lib/storageFiles";
 import { toast } from "@/hooks/use-toast";
+import { PageHeader } from "@/components/PageHeader";
 
 
 const MONTH_NAMES = [
@@ -58,23 +59,8 @@ const PayStubs = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Mis recibos de sueldo — Nomia" description="Descargá tus recibos de sueldo." path="/recibos" noindex />
-      <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
-        <div className="flex items-center gap-3 mb-6">
-          <Button asChild variant="ghost" size="icon" className="shrink-0">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-              Mis Recibos de Sueldo
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Descargá tus recibos de sueldo mensuales
-            </p>
-          </div>
-        </div>
-
+      <PageHeader title="Mis Recibos de Sueldo" subtitle="Descargá tus recibos de sueldo mensuales" backTo={ROUTES.PANEL} width="narrow" />
+      <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8">
         {payStubs.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16 text-center">

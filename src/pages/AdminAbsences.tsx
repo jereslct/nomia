@@ -29,24 +29,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  ArrowLeft,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  Clock,
-  Download,
-  FileText,
-  Loader2,
-  Plus,
-  Search,
-  Stethoscope,
-  Baby,
-  MoreHorizontal,
-  Paperclip,
-  Users,
-} from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { AlertTriangle, CheckCircle, XCircle, Clock, Download, FileText, Loader2, Plus, Search, Stethoscope, Baby, MoreHorizontal, Paperclip, Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { useAbsences, Absence, AbsenceType, AbsenceStatus } from "@/hooks/useAbsences";
@@ -56,6 +40,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { openStorageFile } from "@/lib/storageFiles";
 import { escapeCsvField } from "@/lib/csvSafety";
+import { PageHeader } from "@/components/PageHeader";
 
 const TYPE_CONFIG: Record<AbsenceType, { label: string; color: string; icon: React.ElementType }> = {
   unjustified: { label: "Sin justificar", color: "bg-destructive/10 text-destructive border-destructive/30", icon: AlertTriangle },
@@ -315,20 +300,7 @@ const AdminAbsences = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Gestión de ausencias — Nomia" description="Administrá las ausencias y faltas del personal." path="/admin/ausencias" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon" className="lg:hidden">
-              <Link to={ROUTES.ADMIN} aria-label="Volver">
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-bold text-lg">Reporte de Faltas</h1>
-              <p className="text-xs text-muted-foreground">Gestión de inasistencias</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+      <PageHeader title="Reporte de Faltas" subtitle="Gestión de inasistencias" backTo={ROUTES.ADMIN}>
             <Button aria-label="Exportar CSV" variant="outline" size="sm" onClick={exportCSV} disabled={filteredAbsences.length === 0}>
               <Download className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Exportar CSV</span>
@@ -343,11 +315,9 @@ const AdminAbsences = () => {
               <Plus className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Registrar falta</span>
             </Button>
-          </div>
-        </div>
-      </header>
+      </PageHeader>
 
-      <main className="container mx-auto px-4 py-6 max-w-7xl space-y-6">
+      <main className="container mx-auto px-4 py-6 max-w-6xl space-y-6">
         <EmployeesTabs />
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

@@ -9,8 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, Calendar, CheckCircle, XCircle, Clock, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Calendar, CheckCircle, XCircle, Clock, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ import { getOrgMonthBoundsUtc, pairAttendanceSessions, toOrgDateKey } from "@/li
 import { calculateEmployeeLaborSummary, formatMinutesToHours } from "@/lib/laborEngineAr";
 import { format, startOfMonth, addMonths, subMonths } from "date-fns";
 import { es } from "date-fns/locale";
+import { PageHeader } from "@/components/PageHeader";
 
 interface AttendanceRecord {
   id: string;
@@ -167,19 +168,7 @@ const History = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Historial de asistencia — Nomia" description="Tu historial completo de fichajes de entrada y salida." path="/historial" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button asChild variant="ghost" size="icon" className="lg:hidden">
-              <Link to={ROUTES.PANEL} aria-label="Volver">
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-bold text-lg">Historial</h1>
-              <p className="text-xs text-muted-foreground">Tus registros de asistencia</p>
-            </div>
-          </div>
+      <PageHeader title="Historial" subtitle="Tus registros de asistencia" backTo={ROUTES.PANEL} width="narrow">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" disabled={history.length === 0}>
@@ -199,10 +188,9 @@ const History = () => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </header>
+      </PageHeader>
 
-      <main className="container mx-auto px-4 py-6 max-w-2xl">
+      <main className="container mx-auto px-4 py-6 max-w-3xl">
         {/* Month Selector */}
         <Card className="glass-card mb-6">
           <CardContent className="p-4">

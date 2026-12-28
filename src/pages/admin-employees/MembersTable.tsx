@@ -104,12 +104,6 @@ export function MembersTable({ paginatedMembers, selectedMemberIds, onToggle, on
                     </Button>
                   </TableCell>
                 )}
-                    aria-label="Eliminar miembro"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </TableCell>
-                        )}
               </TableRow>
             ))}
           </TableBody>

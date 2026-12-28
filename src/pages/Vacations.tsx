@@ -1,7 +1,7 @@
 import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+
 import { ROUTES } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,17 +10,11 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import {
-  ArrowLeft,
-  Calendar,
-  Loader2,
-  Palmtree,
-  Send,
-  X,
-} from "lucide-react";
+import { Calendar, Loader2, Palmtree, Send, X } from "lucide-react";
 import { useVacations, VacationRequest } from "@/hooks/useVacations";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { PageHeader } from "@/components/PageHeader";
 
 function countWorkingDays(start: string, end: string): number {
   if (!start || !end) return 0;
@@ -119,18 +113,9 @@ const Vacations = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Mis vacaciones — Nomia" description="Consultá tu balance y solicitá vacaciones." path="/vacaciones" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <h1 className="font-bold text-lg">Mis Vacaciones</h1>
-        </div>
-      </header>
+      <PageHeader title="Mis Vacaciones" backTo={ROUTES.PANEL} width="narrow" />
 
-      <main className="container mx-auto px-4 sm:px-6 py-6 max-w-2xl space-y-6">
+      <main className="container mx-auto px-4 sm:px-6 py-6 max-w-3xl space-y-6">
         <Card className="glass-card">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">

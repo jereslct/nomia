@@ -29,19 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ArrowLeft,
-  CheckCircle,
-  Download,
-  Eye,
-  FileText,
-  Loader2,
-  Plus,
-  Search,
-  Upload,
-  XCircle,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { CheckCircle, Download, Eye, FileText, Loader2, Plus, Search, Upload, XCircle } from "lucide-react";
+
 import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -50,6 +39,7 @@ import { useEmployeeDocuments, type EmployeeDocument } from "@/hooks/useEmployee
 import { useToast } from "@/hooks/use-toast";
 import type { Enums } from "@/integrations/supabase/types";
 import { openStorageFile } from "@/lib/storageFiles";
+import { PageHeader } from "@/components/PageHeader";
 
 type DocumentCategory = Enums<"document_category">;
 type DocumentStatus = Enums<"document_status">;
@@ -209,27 +199,13 @@ export default function AdminLegajos() {
     <div className="min-h-screen bg-background">
     <Seo title="Legajos de empleados — Nomia" description="Gestioná los documentos y legajos del personal." path="/admin/legajos" noindex />
       <div className="container mx-auto px-4 py-6 max-w-6xl">
-        <div className="mb-6"><EmployeesTabs /></div>
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon">
-              <Link to={ROUTES.ADMIN} aria-label="Volver">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="text-2xl font-bold">Legajos</h1>
-              <p className="text-sm text-muted-foreground">
-                Gestión de documentos de empleados
-              </p>
-            </div>
-          </div>
+        <PageHeader title="Legajos" subtitle="Gestión de documentos de empleados" backTo={ROUTES.ADMIN}>
           <Button aria-label="Cargar documento" size="sm" onClick={() => setUploadOpen(true)}>
             <Plus className="w-4 h-4 sm:mr-2" />
             <span className="hidden sm:inline">Cargar documento</span>
           </Button>
-        </div>
-
+        </PageHeader>
+        <div className="mb-6"><EmployeesTabs /></div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <Card>
             <CardHeader className="pb-2">

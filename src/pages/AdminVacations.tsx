@@ -1,7 +1,7 @@
 import { Seo } from "@/components/Seo";
 import { EmployeesTabs } from "@/components/EmployeesTabs";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -31,21 +31,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ArrowLeft,
-  Calendar,
-  Check,
-  Clock,
-  Loader2,
-  Palmtree,
-  Settings,
-  Users,
-  X,
-} from "lucide-react";
+import { Calendar, Check, Clock, Loader2, Palmtree, Settings, Users, X } from "lucide-react";
 import { useVacations, VacationRequest } from "@/hooks/useVacations";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/PageHeader";
 
 interface OrgMember {
   user_id: string;
@@ -228,18 +219,9 @@ const AdminVacations = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Gestión de vacaciones — Nomia" description="Administrá las vacaciones y balances del personal." path="/admin/vacaciones" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.ADMIN} aria-label="Volver">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <h1 className="font-bold text-lg">Vacaciones</h1>
-        </div>
-      </header>
+      <PageHeader title="Vacaciones" backTo={ROUTES.ADMIN} />
 
-      <main className="container mx-auto px-4 py-6 max-w-5xl space-y-6">
+      <main className="container mx-auto px-4 py-6 max-w-6xl space-y-6">
         <EmployeesTabs />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card className="glass-card">

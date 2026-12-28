@@ -21,22 +21,15 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  ArrowLeft,
-  Download,
-  FileText,
-  Loader2,
-  Plus,
-  Trash2,
-  Upload,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { Download, FileText, Loader2, Plus, Trash2, Upload } from "lucide-react";
+
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { useEmployeeDocuments, type EmployeeDocument } from "@/hooks/useEmployeeDocuments";
 import { useToast } from "@/hooks/use-toast";
 import type { Enums } from "@/integrations/supabase/types";
 import { openStorageFile } from "@/lib/storageFiles";
+import { PageHeader } from "@/components/PageHeader";
 
 type DocumentCategory = Enums<"document_category">;
 
@@ -158,22 +151,14 @@ export default function EmployeeDocuments() {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Mis documentos — Nomia" description="Consultá y subí tus documentos personales." path="/perfil/documentos" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-          </Button>
-          <h1 className="font-bold text-lg flex-1">Mi Legajo</h1>
+      <PageHeader title="Mi Legajo" backTo={ROUTES.PANEL} width="narrow">
           <Button onClick={() => setUploadDialogOpen(true)} size="sm">
             <Plus className="h-4 w-4 mr-1 sm:mr-2" />
             <span className="hidden sm:inline">Subir documento</span>
             <span className="sm:hidden">Subir</span>
           </Button>
-        </div>
-      </header>
-      <div className="container mx-auto px-4 sm:px-6 py-6 max-w-4xl">
+      </PageHeader>
+      <div className="container mx-auto px-4 sm:px-6 py-6 max-w-3xl">
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="w-full justify-start overflow-x-auto">

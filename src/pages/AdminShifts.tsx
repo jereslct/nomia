@@ -24,21 +24,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  ArrowLeft,
-  Clock,
-  Loader2,
-  Pencil,
-  Plus,
-  Star,
-  Trash2,
-} from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Clock, Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkShifts, type WorkShift, type WorkShiftInput } from "@/hooks/useWorkShifts";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
+import { PageHeader } from "@/components/PageHeader";
 
 const DAY_LABELS: { value: number; short: string; full: string }[] = [
   { value: 1, short: "L", full: "Lunes" },
@@ -173,27 +166,14 @@ const AdminShifts = () => {
   return (
     <div className="min-h-screen bg-background">
     <Seo title="Gestión de turnos — Nomia" description="Configurá los turnos y horarios del personal." path="/admin/turnos" noindex />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button asChild variant="ghost" size="icon" className="lg:hidden">
-              <Link to={ROUTES.PANEL} aria-label="Volver">
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-            </Button>
-            <div>
-              <h1 className="font-bold text-lg">Gestión de Turnos</h1>
-              <p className="text-xs text-muted-foreground">Configurá horarios y días laborables</p>
-            </div>
-          </div>
-          <Button onClick={openCreateDialog}>
-            <Plus className="w-4 h-4 mr-2" />
-            Nuevo Turno
+      <PageHeader title="Gestión de Turnos" subtitle="Configurá horarios y días laborables" backTo={ROUTES.PANEL}>
+          <Button aria-label="Nuevo Turno" onClick={openCreateDialog}>
+            <Plus className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Nuevo Turno</span>
           </Button>
-        </div>
-      </header>
+      </PageHeader>
 
-      <main className="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+      <main className="container mx-auto px-4 py-8 max-w-6xl space-y-6">
         {shifts.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="py-16 text-center">

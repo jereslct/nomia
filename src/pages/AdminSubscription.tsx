@@ -18,16 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  ArrowLeft,
-  Check,
-  CreditCard,
-  Loader2,
-  ShieldAlert,
-  Sparkles,
-  CheckCircle2,
-  Ban,
-} from "lucide-react";
+import { Check, CreditCard, Loader2, ShieldAlert, Sparkles, CheckCircle2, Ban } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrganizationId } from "@/hooks/useOrganizationId";
@@ -42,6 +33,7 @@ import {
   type BillingCycle,
   type PlanCode,
 } from "@/lib/billingPlans";
+import { PageHeader } from "@/components/PageHeader";
 
 interface SubscriptionRow {
   plan_code: PlanCode;
@@ -259,21 +251,7 @@ const AdminSubscription = () => {
         path="/admin/suscripcion"
         noindex
       />
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-4">
-          <Button asChild variant="ghost" size="icon" className="lg:hidden">
-            <Link to={ROUTES.PANEL} aria-label="Volver">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="font-bold text-lg">Plan y Suscripción (Solo Web Admin)</h1>
-            <p className="text-xs text-muted-foreground">
-              Los empleados nunca ven precios, planes ni enlaces de pago
-            </p>
-          </div>
-        </div>
-      </header>
+      <PageHeader title="Plan y Suscripción (Solo Web Admin)" subtitle="Los empleados nunca ven precios, planes ni enlaces de pago" backTo={ROUTES.PANEL} />
 
       <main className="container mx-auto px-4 py-8 max-w-6xl space-y-8">
         {/* Current Status */}

@@ -1,0 +1,5 @@
+GET /rest/v1/organization_subscriptions?select=plan_code,billing_cycle,status,employee_limit,price_ars,trial_ends_at,current_period_end,grace_until,cancellation_code&organization_id=eq.00000000-0000-4000-8000-0000000000a1
+GET /rest/v1/organizations?select=id&owner_id=eq.00000000-0000-4000-8000-000000000001&order=created_at.asc&limit=1
+GET /rest/v1/profiles?select=*&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/user_roles?select=role&user_id=eq.00000000-0000-4000-8000-000000000001
+HEAD /rest/v1/organization_members?select=id&organization_id=eq.00000000-0000-4000-8000-0000000000a1&status=eq.accepted

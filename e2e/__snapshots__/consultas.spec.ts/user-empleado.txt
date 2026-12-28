@@ -1,0 +1,6 @@
+GET /rest/v1/attendance_records?select=record_type,recorded_at,locations(name)&user_id=eq.00000000-0000-4000-8000-000000000001&recorded_at=gte.2026-12-27T11:00:00.000Z&order=recorded_at.asc
+GET /rest/v1/employee_assignments?select=shift_id&organization_id=eq.00000000-0000-4000-8000-0000000000a1&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/organization_members?select=organization_id&user_id=eq.00000000-0000-4000-8000-000000000001&status=eq.accepted&order=created_at.asc&limit=1
+GET /rest/v1/profiles?select=*&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/user_roles?select=role&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/work_shifts?select=*&id=eq.s1

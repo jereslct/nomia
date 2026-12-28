@@ -1,0 +1,5 @@
+GET /rest/v1/locations?select=id,name&organization_id=eq.00000000-0000-4000-8000-0000000000a1&is_active=eq.true&order=created_at.asc
+GET /rest/v1/organizations?select=id&owner_id=eq.00000000-0000-4000-8000-000000000001&order=created_at.asc&limit=1
+GET /rest/v1/profiles?select=*&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/user_roles?select=role&user_id=eq.00000000-0000-4000-8000-000000000001
+POST /functions/v1/generate-secure-qr {"location_id":"l1","duration_seconds":30}

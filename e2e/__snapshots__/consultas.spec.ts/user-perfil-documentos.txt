@@ -1,0 +1,5 @@
+GET /rest/v1/employee_documents?select=*&organization_id=eq.00000000-0000-4000-8000-0000000000a1&order=created_at.desc&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/organization_members?select=organization_id&user_id=eq.00000000-0000-4000-8000-000000000001&status=eq.accepted&order=created_at.asc&limit=1
+GET /rest/v1/profiles?select=*&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/profiles?select=user_id,full_name&user_id=in.(00000000-0000-4000-8000-000000000001)
+GET /rest/v1/user_roles?select=role&user_id=eq.00000000-0000-4000-8000-000000000001

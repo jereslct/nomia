@@ -1,0 +1,9 @@
+GET /rest/v1/attendance_records?select=user_id,record_type,recorded_at&user_id=in.(00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000101,00000000-0000-4000-8000-000000000102,00000000-0000-4000-8000-000000000103,00000000-0000-4000-8000-000000000104)&recorded_at=gte.2026-12-28T03:00:00.000Z&recorded_at=lte.2026-12-29T02:59:59.999Z&order=recorded_at.asc
+GET /rest/v1/employee_assignments?select=user_id,shift_id&organization_id=eq.00000000-0000-4000-8000-0000000000a1&shift_id=not.is.null
+GET /rest/v1/organization_members?select=*&organization_id=eq.00000000-0000-4000-8000-0000000000a1&order=created_at.desc
+GET /rest/v1/organizations?select=id,name,created_at,owner_id&order=created_at.desc
+GET /rest/v1/profiles?select=*&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/profiles?select=user_id,full_name,avatar_url,phone_number&user_id=in.(00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000101,00000000-0000-4000-8000-000000000102,00000000-0000-4000-8000-000000000103,00000000-0000-4000-8000-000000000104)
+GET /rest/v1/user_roles?select=role&user_id=eq.00000000-0000-4000-8000-000000000001
+GET /rest/v1/work_shifts?select=id,start_time,end_time,entry_grace_minutes,exit_grace_minutes,is_default&organization_id=eq.00000000-0000-4000-8000-0000000000a1
+HEAD /rest/v1/organization_members?select=*&organization_id=eq.00000000-0000-4000-8000-0000000000a1

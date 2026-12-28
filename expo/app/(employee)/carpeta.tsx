@@ -17,6 +17,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/authContext";
 import { countWeekdaysInclusive } from "@/lib/laborSummary";
+import { SectionTabs, StatusBadge, TOUCH } from "@/components/ui";
+import { absenceTypeLabel, formatDate, statusLabel } from "@/lib/labels";
 import { theme } from "@/lib/theme";
 
 type Section = "recibos" | "vacaciones" | "faltas" | "legajo";
@@ -161,7 +163,7 @@ export default function CarpetaScreen() {
     if (!user || !organizationId) return;
     const days = countWeekdaysInclusive(vacStart.trim(), vacEnd.trim());
     if (days <= 0) {
-      Alert.alert("Fechas inválidas", "Ingresá fechas en formato YYYY-MM-DD (días hábiles lunes a viernes).");
+      Alert.alert("Fechas inválidas", "Ingresá fechas en formato AAAA-MM-DD (días hábiles lunes a viernes).");
       return;
     }
     setBusy(true);
@@ -280,20 +282,8 @@ export default function CarpetaScreen() {
           />
         }
       >
-        <Text style={styles.title}>Mi Carpeta</Text>
-        <View style={styles.tabRow}>
-          {tabs.map((t) => (
-            <Pressable accessibilityRole="button"
-              key={t.id}
-              style={[styles.tab, section === t.id && styles.tabActive]}
-              onPress={() => setSection(t.id)}
-            >
-              <Text style={[styles.tabText, section === t.id && styles.tabTextActive]}>
-                {t.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Text role="heading" style={styles.title}>Mi Carpeta</Text>
+        <SectionTabs label="Secciones de mi carpeta" tabs={tabs} value={section} onChange={setSection} />
 
         {loading ? (
           <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
@@ -304,7 +294,7 @@ export default function CarpetaScreen() {
             ) : (
               stubs.map((s) => (
                 <Pressable accessibilityRole="button" key={s.id} style={styles.card} onPress={() => openStub(s)}>
-                  <Ionicons name="document-text-outline" size={24} color={theme.primary} />
+                  <Ionicons aria-hidden name="document-text-outline" size={24} color={theme.primary} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>
                       Período {String(s.period_month).padStart(2, "0")}/{s.period_year}
@@ -313,7 +303,7 @@ export default function CarpetaScreen() {
                       {s.file_name} · {s.downloaded_at ? "Visto" : "Sin abrir"}
                     </Text>
                   </View>
-                  <Ionicons name="open-outline" size={18} color={theme.muted} />
+                  <Ionicons aria-hidden name="open-outline" size={18} color={theme.muted} />
                 </Pressable>
               ))
             )}
@@ -333,18 +323,20 @@ export default function CarpetaScreen() {
             ) : null}
 
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Nueva solicitud</Text>
+              <Text role="heading" style={styles.formTitle}>Nueva solicitud</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Inicio (YYYY-MM-DD)"
+                placeholder="Inicio (AAAA-MM-DD)"
                 placeholderTextColor={theme.muted}
+                aria-label="Fecha de inicio, año-mes-día"
                 value={vacStart}
                 onChangeText={setVacStart}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Fin (YYYY-MM-DD)"
+                placeholder="Fin (AAAA-MM-DD)"
                 placeholderTextColor={theme.muted}
+                aria-label="Fecha de fin, año-mes-día"
                 value={vacEnd}
                 onChangeText={setVacEnd}
               />
@@ -352,6 +344,7 @@ export default function CarpetaScreen() {
                 style={styles.input}
                 placeholder="Motivo (opcional)"
                 placeholderTextColor={theme.muted}
+                aria-label="Motivo, opcional"
                 value={vacReason}
                 onChangeText={setVacReason}
               />
@@ -364,12 +357,17 @@ export default function CarpetaScreen() {
               <View key={v.id} style={styles.card}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>
-                    {v.start_date} al {v.end_date} ({v.days_count}d)
+                    {formatDate(v.start_date)} al {formatDate(v.end_date)} ({v.days_count} días)
                   </Text>
-                  <Text style={styles.cardMeta}>Estado: {v.status}</Text>
+                  <StatusBadge status={v.status} />
                 </View>
                 {v.status === "pending" ? (
-                  <Pressable accessibilityRole="button" onPress={() => cancelVacation(v.id)}>
+                  <Pressable
+                    accessibilityRole="button"
+                    aria-label={`Cancelar la solicitud del ${formatDate(v.start_date)}`}
+                    style={styles.cancelBtn}
+                    onPress={() => cancelVacation(v.id)}
+                  >
                     <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
                       Cancelar
                     </Text>
@@ -386,13 +384,16 @@ export default function CarpetaScreen() {
               absences.map((a) => (
                 <View key={a.id} style={styles.card}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{a.date} · {a.type}</Text>
+                    <Text style={styles.cardTitle}>
+                      {formatDate(a.date)} · {absenceTypeLabel(a.type)}
+                    </Text>
                     <Text style={styles.cardMeta}>
-                      Estado: {a.status} {a.certificate_url ? "· Con certificado" : ""}
+                      Estado: {statusLabel(a.status)} {a.certificate_url ? "· Con certificado" : ""}
                     </Text>
                   </View>
                   <Pressable accessibilityRole="button"
                     style={styles.smallBtn}
+                    aria-label={`Adjuntar certificado a la falta del ${formatDate(a.date)}`}
                     onPress={() => uploadDocument("absence-certificates", a.id)}
                     disabled={busy}
                   >
@@ -405,11 +406,12 @@ export default function CarpetaScreen() {
         ) : (
           <View style={styles.list}>
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Subir documento a mi legajo</Text>
+              <Text role="heading" style={styles.formTitle}>Subir documento a mi legajo</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Título (ej. DNI frente, Alta AFIP)"
                 placeholderTextColor={theme.muted}
+                aria-label="Título del documento"
                 value={docTitle}
                 onChangeText={setDocTitle}
               />
@@ -424,10 +426,10 @@ export default function CarpetaScreen() {
 
             {docs.map((d) => (
               <View key={d.id} style={styles.card}>
-                <Ionicons name="folder-outline" size={22} color={theme.primary} />
+                <Ionicons aria-hidden name="folder-outline" size={22} color={theme.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>{d.title}</Text>
-                  <Text style={styles.cardMeta}>Estado: {d.status}</Text>
+                  <StatusBadge status={d.status} />
                 </View>
               </View>
             ))}
@@ -442,19 +444,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
   scroll: { padding: 18, gap: 14 },
   title: { color: theme.text, fontSize: 24, fontWeight: "800" },
-  tabRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tab: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.border,
-  },
-  tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: theme.onPrimary, fontWeight: "700" },
   list: { gap: 10 },
+  cancelBtn: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 12 },
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -486,6 +477,7 @@ const styles = StyleSheet.create({
   },
   formTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   input: {
+    minHeight: TOUCH,
     backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
@@ -496,6 +488,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   btn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 12,
@@ -504,6 +498,8 @@ const styles = StyleSheet.create({
   },
   btnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   smallBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.surface,
     borderRadius: 8,
     paddingHorizontal: 12,

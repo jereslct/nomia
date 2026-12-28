@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/authContext";
+import { SectionTabs, TOUCH } from "@/components/ui";
+import { absenceTypeLabel, formatDate, statusLabel } from "@/lib/labels";
 import { theme } from "@/lib/theme";
 
 type Section = "equipo" | "vacaciones" | "faltas" | "docs";
@@ -222,7 +224,7 @@ export default function EquipoScreen() {
     { id: "equipo", label: "Equipo" },
     { id: "vacaciones", label: "Vacaciones" },
     { id: "faltas", label: "Faltas" },
-    { id: "docs", label: "Docs" },
+    { id: "docs", label: "Documentos" },
   ];
 
   return (
@@ -240,32 +242,21 @@ export default function EquipoScreen() {
           />
         }
       >
-        <Text style={styles.title}>Equipo y RRHH</Text>
+        <Text role="heading" style={styles.title}>Equipo y RRHH</Text>
 
-        <View style={styles.tabRow}>
-          {tabs.map((t) => (
-            <Pressable accessibilityRole="button"
-              key={t.id}
-              style={[styles.tab, section === t.id && styles.tabActive]}
-              onPress={() => setSection(t.id)}
-            >
-              <Text style={[styles.tabText, section === t.id && styles.tabTextActive]}>
-                {t.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SectionTabs label="Secciones de equipo" tabs={tabs} value={section} onChange={setSection} />
 
         {loading ? (
           <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
         ) : section === "equipo" ? (
           <View style={styles.list}>
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Alta rápida de empleado</Text>
+              <Text role="heading" style={styles.formTitle}>Alta rápida de empleado</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Nombre completo"
                 placeholderTextColor={theme.muted}
+                aria-label="Nombre completo"
                 value={newName}
                 onChangeText={setNewName}
               />
@@ -273,6 +264,7 @@ export default function EquipoScreen() {
                 style={styles.input}
                 placeholder="Correo electrónico"
                 placeholderTextColor={theme.muted}
+                aria-label="Correo electrónico del empleado"
                 value={newEmail}
                 onChangeText={setNewEmail}
                 autoCapitalize="none"
@@ -282,6 +274,7 @@ export default function EquipoScreen() {
                 style={styles.input}
                 placeholder="Contraseña inicial (mín. 8)"
                 placeholderTextColor={theme.muted}
+                aria-label="Contraseña inicial, mínimo 8 caracteres"
                 value={newPass}
                 onChangeText={setNewPass}
                 secureTextEntry
@@ -311,12 +304,13 @@ export default function EquipoScreen() {
                   {names[v.user_id] ?? "Empleado"} · {v.days_count} día(s)
                 </Text>
                 <Text style={styles.cardMeta}>
-                  {v.start_date} al {v.end_date} · {v.status}
+                  {formatDate(v.start_date)} al {formatDate(v.end_date)} · {statusLabel(v.status)}
                 </Text>
                 {v.status === "pending" ? (
                   <View style={styles.actionRow}>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
+                      aria-label={`Aprobar vacaciones de ${names[v.user_id] ?? "Empleado"}`}
                       onPress={() => reviewVacation(v.id, "approved")}
                     >
                       <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
@@ -325,6 +319,7 @@ export default function EquipoScreen() {
                     </Pressable>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
+                      aria-label={`Rechazar vacaciones de ${names[v.user_id] ?? "Empleado"}`}
                       onPress={() => reviewVacation(v.id, "rejected")}
                     >
                       <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
@@ -341,15 +336,16 @@ export default function EquipoScreen() {
             {absences.map((a) => (
               <View key={a.id} style={styles.card}>
                 <Text style={styles.cardTitle}>
-                  {names[a.user_id] ?? "Empleado"} · {a.date}
+                  {names[a.user_id] ?? "Empleado"} · {formatDate(a.date)}
                 </Text>
                 <Text style={styles.cardMeta}>
-                  {a.type} · {a.status} {a.justification ? `· ${a.justification}` : ""}
+                  {absenceTypeLabel(a.type)} · {statusLabel(a.status)} {a.justification ? `· ${a.justification}` : ""}
                 </Text>
                 {a.status === "pending" ? (
                   <View style={styles.actionRow}>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
+                      aria-label={`Justificar la falta de ${names[a.user_id] ?? "Empleado"}`}
                       onPress={() => reviewAbsence(a.id, "approved")}
                     >
                       <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
@@ -358,6 +354,7 @@ export default function EquipoScreen() {
                     </Pressable>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
+                      aria-label={`Rechazar la falta de ${names[a.user_id] ?? "Empleado"}`}
                       onPress={() => reviewAbsence(a.id, "rejected")}
                     >
                       <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
@@ -375,12 +372,13 @@ export default function EquipoScreen() {
               <View key={d.id} style={styles.card}>
                 <Text style={styles.cardTitle}>{d.title}</Text>
                 <Text style={styles.cardMeta}>
-                  {names[d.user_id] ?? "Empleado"} · {d.status}
+                  {names[d.user_id] ?? "Empleado"} · {statusLabel(d.status)}
                 </Text>
                 {d.status === "pending" ? (
                   <View style={styles.actionRow}>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
+                      aria-label={`Aprobar ${d.title} de ${names[d.user_id] ?? "Empleado"}`}
                       onPress={() => reviewDoc(d.id, "approved")}
                     >
                       <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
@@ -389,6 +387,7 @@ export default function EquipoScreen() {
                     </Pressable>
                     <Pressable accessibilityRole="button"
                       style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
+                      aria-label={`Rechazar ${d.title} de ${names[d.user_id] ?? "Empleado"}`}
                       onPress={() => reviewDoc(d.id, "rejected")}
                     >
                       <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
@@ -410,18 +409,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
   scroll: { padding: 18, gap: 14 },
   title: { color: theme.text, fontSize: 23, fontWeight: "800" },
-  tabRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tab: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.border,
-  },
-  tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: theme.onPrimary, fontWeight: "700" },
   list: { gap: 10 },
   card: {
     backgroundColor: theme.card,
@@ -434,7 +421,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   cardMeta: { color: theme.muted, fontSize: 12 },
   actionRow: { flexDirection: "row", gap: 8, marginTop: 6 },
-  actionBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 },
+  actionBtn: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 },
   formCard: {
     backgroundColor: theme.card,
     borderRadius: 14,
@@ -445,6 +432,7 @@ const styles = StyleSheet.create({
   },
   formTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   input: {
+    minHeight: TOUCH,
     backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
@@ -455,6 +443,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   btn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 12,

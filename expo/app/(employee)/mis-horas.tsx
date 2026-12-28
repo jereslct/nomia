@@ -27,6 +27,8 @@ import {
   loadOfflineQueue,
   loadRejectedScans,
 } from "@/lib/offlineQueue";
+import { StatusBadge, TOUCH } from "@/components/ui";
+import { formatMonth } from "@/lib/labels";
 import { theme } from "@/lib/theme";
 
 export default function MisHorasScreen() {
@@ -84,8 +86,8 @@ export default function MisHorasScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
         }
       >
-        <Text style={styles.title}>Mis Horas</Text>
-        <Text style={styles.subtitle}>Período {month} · Hora oficial Argentina</Text>
+        <Text role="heading" style={styles.title}>Mis Horas</Text>
+        <Text style={styles.subtitle}>Período: {formatMonth(month)} · Hora de Argentina</Text>
 
         {loading ? (
           <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
@@ -116,17 +118,15 @@ export default function MisHorasScreen() {
 
             {pending.length > 0 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Cola offline cifrada ({pending.length})</Text>
+                <Text role="heading" style={styles.sectionTitle}>Fichadas sin enviar ({pending.length})</Text>
                 {pending.map((item) => (
                   <View key={item.request_id} style={[styles.row, { borderColor: theme.warning }]}>
-                    <Ionicons name="cloud-offline-outline" size={20} color={theme.warning} />
+                    <Ionicons aria-hidden name="cloud-offline-outline" size={20} color={theme.warning} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{formatRecordTypeLabel(item.desired_event)}</Text>
                       <Text style={styles.rowMeta}>{formatArDateTime(item.captured_at)} hs</Text>
                     </View>
-                    <View style={[styles.badge, { backgroundColor: theme.warningSoft }]}>
-                      <Text style={[styles.badgeText, { color: theme.warning }]}>Pendiente</Text>
-                    </View>
+                    <StatusBadge tone="pending" label="Pendiente" />
                   </View>
                 ))}
               </View>
@@ -135,8 +135,11 @@ export default function MisHorasScreen() {
             {rejected.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>Rechazadas al sincronizar</Text>
-                  <Pressable accessibilityRole="button"
+                  <Text role="heading" style={styles.sectionTitle}>Rechazadas al sincronizar</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    aria-label="Limpiar las fichadas rechazadas"
+                    style={styles.clearBtn}
                     onPress={async () => {
                       await clearRejectedScans();
                       setRejected([]);
@@ -147,7 +150,7 @@ export default function MisHorasScreen() {
                 </View>
                 {rejected.map((item) => (
                   <View key={item.request_id} style={[styles.row, { borderColor: theme.danger }]}>
-                    <Ionicons name="alert-circle-outline" size={20} color={theme.danger} />
+                    <Ionicons aria-hidden name="alert-circle-outline" size={20} color={theme.danger} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{item.message}</Text>
                       <Text style={styles.rowMeta}>{formatArDateTime(item.captured_at)} hs</Text>
@@ -158,7 +161,7 @@ export default function MisHorasScreen() {
             ) : null}
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Historial reciente</Text>
+              <Text role="heading" style={styles.sectionTitle}>Historial reciente</Text>
               {records.length === 0 ? (
                 <Text style={styles.empty}>Todavía no registraste fichadas este mes.</Text>
               ) : (
@@ -166,7 +169,7 @@ export default function MisHorasScreen() {
                   const flagged = rec.verification_status === "flagged";
                   return (
                     <View key={rec.id} style={styles.row}>
-                      <Ionicons
+                      <Ionicons aria-hidden
                         name={
                           rec.record_type === "entrada"
                             ? "log-in-outline"
@@ -183,21 +186,7 @@ export default function MisHorasScreen() {
                         </Text>
                         <Text style={styles.rowMeta}>{formatArDateTime(rec.recorded_at)} hs</Text>
                       </View>
-                      <View
-                        style={[
-                          styles.badge,
-                          { backgroundColor: flagged ? theme.warningSoft : theme.successSoft },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.badgeText,
-                            { color: flagged ? theme.warning : theme.success },
-                          ]}
-                        >
-                          {flagged ? "Con alerta" : "Verificada"}
-                        </Text>
-                      </View>
+                      <StatusBadge status={rec.verification_status || "verified"} />
                     </View>
                   );
                 })
@@ -226,10 +215,11 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   kpiLabel: { color: theme.muted, fontSize: 12, fontWeight: "600" },
-  kpiVal: { color: theme.text, fontSize: 22, fontWeight: "800" },
+  kpiVal: { fontVariant: ["tabular-nums"], color: theme.text, fontSize: 22, fontWeight: "800" },
   section: { gap: 8 },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionTitle: { color: theme.text, fontSize: 15, fontWeight: "700" },
+  clearBtn: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 12 },
   linkText: { color: theme.primary, fontSize: 13, fontWeight: "600" },
   row: {
     flexDirection: "row",
@@ -243,7 +233,5 @@ const styles = StyleSheet.create({
   },
   rowTitle: { color: theme.text, fontSize: 14, fontWeight: "600" },
   rowMeta: { color: theme.muted, fontSize: 12, marginTop: 2 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 11, fontWeight: "700" },
   empty: { color: theme.muted, fontSize: 14, paddingVertical: 14 },
 });

@@ -17,7 +17,7 @@ export default function AdminTabsLayout() {
         },
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
       }}
     >
       <Tabs.Screen
@@ -25,7 +25,7 @@ export default function AdminTabsLayout() {
         options={{
           title: "Hoy",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pulse-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="pulse-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -34,7 +34,7 @@ export default function AdminTabsLayout() {
         options={{
           title: "Equipo",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="people-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -43,7 +43,7 @@ export default function AdminTabsLayout() {
         options={{
           title: "Liquidación",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calculator-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="calculator-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -52,7 +52,7 @@ export default function AdminTabsLayout() {
         options={{
           title: "Locales",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="storefront-outline" size={size} color={String(color)} />
+            <Ionicons aria-hidden name="storefront-outline" size={size} color={String(color)} />
           ),
         }}
       />

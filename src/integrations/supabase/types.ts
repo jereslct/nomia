@@ -239,6 +239,51 @@ export type Database = {
         }
         Relationships: []
       }
+      device_push_tokens: {
+        Row: {
+          created_at: string
+          device_name: string | null
+          expo_push_token: string
+          id: string
+          is_active: boolean
+          last_seen_at: string
+          organization_id: string | null
+          platform: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_name?: string | null
+          expo_push_token: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string
+          organization_id?: string | null
+          platform: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_name?: string | null
+          expo_push_token?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string
+          organization_id?: string | null
+          platform?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_push_tokens_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_assignments: {
         Row: {
           created_at: string
@@ -1075,6 +1120,10 @@ export type Database = {
         Args: { _action: string; _actor: string }
         Returns: boolean
       }
+      get_organization_access_status: {
+        Args: { _org_id: string }
+        Returns: Json
+      }
       record_flexible_attendance: {
         Args: {
           _desired_event?: string
@@ -1086,6 +1135,7 @@ export type Database = {
           _gps_lng?: number
           _location: string
           _qr?: string
+          _recorded_at?: string
           _request: string
           _selfie_path?: string
           _user: string

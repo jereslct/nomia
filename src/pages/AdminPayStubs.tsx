@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { EmployeesTabs } from "@/components/EmployeesTabs";
 import { useState, useEffect, useMemo } from "react";
@@ -67,6 +68,7 @@ const AdminPayStubs = () => {
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
 
   const [selectedEmployee, setSelectedEmployee] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
@@ -138,11 +140,7 @@ const AdminPayStubs = () => {
 
   const handleUpload = async () => {
     if (!selectedEmployee || !selectedMonth || !selectedYear || !selectedFile) {
-      toast({
-        title: "Campos incompletos",
-        description: "Por favor completá todos los campos.",
-        variant: "destructive",
-      });
+      setShowMissing(true);
       return;
     }
 
@@ -162,6 +160,7 @@ const AdminPayStubs = () => {
   };
 
   const resetUploadForm = () => {
+    setShowMissing(false);
     setSelectedEmployee("");
     setSelectedMonth("");
     setSelectedYear(new Date().getFullYear().toString());
@@ -422,6 +421,7 @@ const AdminPayStubs = () => {
           <div className="space-y-4 pt-2">
             <div className="space-y-2">
               <Label>Empleado</Label>
+              <FieldError id="stub-emp" message={showMissing && !selectedEmployee ? "Elegí un empleado." : ""} />
               <Select
                 value={selectedEmployee}
                 onValueChange={setSelectedEmployee}
@@ -442,6 +442,7 @@ const AdminPayStubs = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>Mes</Label>
+                <FieldError id="stub-month" message={showMissing && !selectedMonth ? "Elegí el mes." : ""} />
                 <Select
                   value={selectedMonth}
                   onValueChange={setSelectedMonth}
@@ -480,6 +481,7 @@ const AdminPayStubs = () => {
 
             <div className="space-y-2">
               <Label>Archivo</Label>
+              <FieldError id="stub-file" message={showMissing && !selectedFile ? "Adjuntá el archivo." : ""} />
               <Input
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"

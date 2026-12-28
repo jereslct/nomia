@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { useEffect, useState } from "react";
 import { Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
   const [createLocationId, setCreateLocationId] = useState("");
   const [createShiftId, setCreateShiftId] = useState("");
   const [createError, setCreateError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<string, string>>>({});
   const [isCreatingEmployee, setIsCreatingEmployee] = useState(false);
   const [createdSummary, setCreatedSummary] = useState<{ full_name: string; email: string; password: string } | null>(null);
   const [orgLocations, setOrgLocations] = useState<{ id: string; name: string }[]>([]);
@@ -69,6 +71,7 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
     setCreateLocationId("");
     setCreateShiftId("");
     setCreateError("");
+    setFieldErrors({});
     setCreatedSummary(null);
     setCreateOrgId(selectedOrgId || organizations[0]?.id || "");
     setCreateDialogOpen(true);
@@ -81,7 +84,13 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
       organization_id:createOrgId, phone_number:createPhone.trim()||null, role:createRole,
       location_id:createLocationId||null, shift_id:createShiftId||null,
     });
-    if (!validated.success) { setCreateError(validated.error.issues[0]?.message || "Datos inválidos"); return; }
+    if (!validated.success) {
+      const next: Record<string, string> = {};
+      for (const issue of validated.error.issues) next[String(issue.path[0])] ??= issue.message;
+      setFieldErrors(next);
+      return;
+    }
+    setFieldErrors({});
 
     setIsCreatingEmployee(true);
     try {
@@ -162,23 +171,26 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
             <div className="space-y-4 py-2">
               <div className="space-y-2">
                 <Label htmlFor="empName">Nombre completo *</Label>
-                <Input id="empName" maxLength={120} value={createFullName} onChange={(e) => setCreateFullName(e.target.value)} placeholder="Ej: Ana Pérez" />
+                <Input {...fieldA11y("empName", fieldErrors.full_name)} id="empName" maxLength={120} value={createFullName} onChange={(e) => setCreateFullName(e.target.value)} placeholder="Ej: Ana Pérez" />
+                <FieldError id="empName" message={fieldErrors.full_name} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="empEmail">Correo electrónico *</Label>
-                <Input id="empEmail" type="email" maxLength={254} value={createEmail} onChange={(e) => setCreateEmail(e.target.value)} placeholder="empleado@email.com" />
+                <Input {...fieldA11y("empEmail", fieldErrors.email)} id="empEmail" type="email" maxLength={254} value={createEmail} onChange={(e) => setCreateEmail(e.target.value)} placeholder="empleado@email.com" />
+                <FieldError id="empEmail" message={fieldErrors.email} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="empPass">Contraseña temporal *</Label>
                 <div className="flex gap-2">
-                  <Input id="empPass" type="password" maxLength={72} value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
+                  <Input {...fieldA11y("empPass", fieldErrors.password)} id="empPass" type="password" maxLength={72} value={createPassword} onChange={(e) => setCreatePassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
                   <Button type="button" variant="outline" onClick={generatePassword}>Generar</Button>
                 </div>
+                <FieldError id="empPass" message={fieldErrors.password} />
               </div>
               <div className="space-y-2">
                 <Label>Organización *</Label>
                 <Select value={createOrgId} onValueChange={(v) => { setCreateOrgId(v); setCreateLocationId(""); setCreateShiftId(""); }}>
-                  <SelectTrigger aria-label="Organización"><SelectValue placeholder="Seleccioná una organización" /></SelectTrigger>
+                  <SelectTrigger aria-label="Organización" {...fieldA11y("empOrg", fieldErrors.organization_id)}><SelectValue placeholder="Seleccioná una organización" /></SelectTrigger>
                   <SelectContent>
                     {organizations.map((o) => (
                       <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
@@ -189,7 +201,8 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="empPhone">Teléfono</Label>
-                  <Input id="empPhone" maxLength={40} value={createPhone} onChange={(e) => setCreatePhone(e.target.value)} placeholder="Opcional" />
+                  <Input {...fieldA11y("empPhone", fieldErrors.phone_number)} id="empPhone" maxLength={40} value={createPhone} onChange={(e) => setCreatePhone(e.target.value)} placeholder="Opcional" />
+                  <FieldError id="empPhone" message={fieldErrors.phone_number} />
                 </div>
                 <div className="space-y-2">
                   <Label>Rol</Label>
@@ -226,7 +239,8 @@ export function CreateEmployeeDialog({ organizations, selectedOrgId, onCreated }
                   </Select>
                 </div>
               </div>
-              {createError && <p className="text-sm text-destructive">{createError}</p>}
+              <FieldError id="empOrg" message={fieldErrors.organization_id} />
+              {createError && <p role="alert" className="text-sm text-destructive">{createError}</p>}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>Cancelar</Button>

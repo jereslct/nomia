@@ -1,3 +1,4 @@
+import { FieldError, fieldA11y } from "@/components/FieldError";
 import { Seo } from "@/components/Seo";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -483,7 +484,7 @@ const AdminLocations = () => {
                           <div className="space-y-2">
                             <Label htmlFor="loc-name">Nombre *</Label>
                             <Input
-                              id="loc-name"
+                              id="loc-name" {...fieldA11y("loc-name", nameError)}
                               placeholder="Ej: Oficina Central, Sucursal Norte..."
                               value={formName}
                               onChange={(e) => {
@@ -492,7 +493,7 @@ const AdminLocations = () => {
                               }}
                               onKeyDown={(e) => e.key === "Enter" && handleCreateLocation()}
                             />
-                            {nameError && <p className="text-sm text-destructive">{nameError}</p>}
+                            <FieldError id="loc-name" message={nameError} />
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="loc-address">Dirección</Label>
@@ -644,7 +645,7 @@ const AdminLocations = () => {
             <div className="space-y-2">
               <Label htmlFor="edit-name">Nombre *</Label>
               <Input
-                id="edit-name"
+                id="edit-name" {...fieldA11y("edit-name", nameError)}
                 placeholder="Ej: Oficina Central, Sucursal Norte..."
                 value={formName}
                 onChange={(e) => {
@@ -653,7 +654,7 @@ const AdminLocations = () => {
                 }}
                 onKeyDown={(e) => e.key === "Enter" && handleEditLocation()}
               />
-              {nameError && <p className="text-sm text-destructive">{nameError}</p>}
+              <FieldError id="edit-name" message={nameError} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-address">Dirección</Label>

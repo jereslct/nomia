@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   },
   tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: "#082f49", fontWeight: "700" },
+  tabTextActive: { color: theme.onPrimary, fontWeight: "700" },
   list: { gap: 10 },
   card: {
     flexDirection: "row",
@@ -486,9 +486,11 @@ const styles = StyleSheet.create({
   },
   formTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   input: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -500,7 +502,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 4,
   },
-  btnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
+  btnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   smallBtn: {
     backgroundColor: theme.surface,
     borderRadius: 8,

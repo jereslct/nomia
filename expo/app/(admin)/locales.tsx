@@ -297,7 +297,10 @@ export default function LocalesScreen() {
                     await setBiometricEnabled(v);
                   }}
                   disabled={!bioAvailable}
-                  trackColor={{ false: theme.surface, true: theme.primary }}
+                  trackColor={{ false: theme.inputBorder, true: theme.primary }}
+              thumbColor={theme.card}
+              // react-native-web pinta el pulgar verde azulado si no se indica.
+              {...({ activeThumbColor: theme.card } as object)}
                 />
               </View>
             </View>
@@ -369,7 +372,7 @@ const styles = StyleSheet.create({
   },
   tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: "#082f49", fontWeight: "700" },
+  tabTextActive: { color: theme.onPrimary, fontWeight: "700" },
   list: { gap: 10 },
   card: {
     backgroundColor: theme.card,
@@ -382,9 +385,11 @@ const styles = StyleSheet.create({
   cardTitle: { color: theme.text, fontSize: 15, fontWeight: "700" },
   cardMeta: { color: theme.muted, fontSize: 13, lineHeight: 18 },
   input: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -395,7 +400,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center",
   },
-  btnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
+  btnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   actionRow: { flexDirection: "row", gap: 8 },
   smallBtn: {
     backgroundColor: theme.surface,
@@ -431,7 +436,7 @@ const styles = StyleSheet.create({
   empty: { color: theme.muted, fontSize: 14, paddingVertical: 14 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.72)",
+    backgroundColor: theme.overlay,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
@@ -448,10 +453,10 @@ const styles = StyleSheet.create({
   },
   modalTitle: { color: theme.danger, fontSize: 18, fontWeight: "800" },
   confirmDeleteBtn: {
-    backgroundColor: theme.danger,
+    backgroundColor: theme.dangerSolid,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: "center",
   },
-  confirmDeleteText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+  confirmDeleteText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
 });

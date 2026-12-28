@@ -44,7 +44,7 @@ export default function LoginScreen() {
       >
         <View style={styles.brandBox}>
           <View style={styles.logoBadge}>
-            <Ionicons name="qr-code-outline" size={32} color="#082f49" />
+            <Ionicons name="qr-code-outline" size={32} color={theme.onPrimary} />
           </View>
           <Text style={styles.brand}>Nomia</Text>
           <Text style={styles.subtitle}>
@@ -89,7 +89,7 @@ export default function LoginScreen() {
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color="#082f49" />
+              <ActivityIndicator color={theme.onPrimary} />
             ) : (
               <Text style={styles.buttonText}>Ingresar</Text>
             )}
@@ -127,11 +127,11 @@ const styles = StyleSheet.create({
   },
   label: { color: theme.text, fontSize: 13, fontWeight: "600", marginBottom: 6 },
   input: {
-    backgroundColor: theme.surface,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: "#082f49", fontSize: 16, fontWeight: "700" },
+  buttonText: { color: theme.onPrimary, fontSize: 16, fontWeight: "700" },
   helper: { color: theme.muted, fontSize: 12, textAlign: "center", marginTop: 14, lineHeight: 17 },
 });

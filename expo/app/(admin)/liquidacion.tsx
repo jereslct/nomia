@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,6 +19,9 @@ import {
   getArMonthBounds,
   summarizeLaborLct,
 } from "@/lib/laborSummary";
+import { TOUCH } from "@/components/ui";
+import { formatMonth } from "@/lib/labels";
+import { ActionButton, EmptyState, ErrorState, LoadingList } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type EmployeePayrollRow = {
@@ -40,6 +42,7 @@ export default function LiquidacionScreen() {
   const [rows, setRows] = useState<EmployeePayrollRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!organizationId) {
@@ -49,7 +52,7 @@ export default function LiquidacionScreen() {
     }
     try {
       const { startIso, endIso } = getArMonthBounds(month);
-      const [{ data: locs }, { data: recs }] = await Promise.all([
+      const [locRes, recRes] = await Promise.all([
         supabase.from("locations").select("id").eq("organization_id", organizationId),
         supabase
           .from("attendance_records")
@@ -59,6 +62,12 @@ export default function LiquidacionScreen() {
           .order("recorded_at", { ascending: true })
           .limit(2000),
       ]);
+
+      const failed = Boolean(locRes.error || recRes.error);
+      setLoadError(failed);
+      if (failed) return;
+      const locs = locRes.data;
+      const recs = recRes.data;
 
       const locIds = new Set(((locs as { id: string }[] | null) ?? []).map((l) => l.id));
       const grouped = new Map<string, RawAttendanceRow[]>();
@@ -90,6 +99,8 @@ export default function LiquidacionScreen() {
         .sort((a, b) => a.name.localeCompare(b.name));
 
       setRows(computed);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -127,28 +138,36 @@ export default function LiquidacionScreen() {
           />
         }
       >
-        <Text style={styles.title}>Liquidación LCT</Text>
+        <Text role="heading" style={styles.title}>Liquidación LCT</Text>
         <Text style={styles.subtitle}>Ley 11.544 · Extras 50%/100%, nocturnas y descanso 12h</Text>
 
         <View style={styles.monthBar}>
-          <Pressable accessibilityRole="button" style={styles.monthBtn} onPress={() => setMonth((m) => shiftMonth(m, -1))}>
-            <Ionicons name="chevron-back" size={20} color={theme.text} />
+          <Pressable accessibilityRole="button" style={styles.monthBtn} aria-label="Mes anterior" onPress={() => setMonth((m) => shiftMonth(m, -1))}>
+            <Ionicons aria-hidden name="chevron-back" size={20} color={theme.text} />
           </Pressable>
-          <Text style={styles.monthText}>{month}</Text>
-          <Pressable accessibilityRole="button" style={styles.monthBtn} onPress={() => setMonth((m) => shiftMonth(m, 1))}>
-            <Ionicons name="chevron-forward" size={20} color={theme.text} />
+          <Text style={styles.monthText} aria-live="polite">{formatMonth(month)}</Text>
+          <Pressable accessibilityRole="button" style={styles.monthBtn} aria-label="Mes siguiente" onPress={() => setMonth((m) => shiftMonth(m, 1))}>
+            <Ionicons aria-hidden name="chevron-forward" size={20} color={theme.text} />
           </Pressable>
         </View>
 
-        <Pressable accessibilityRole="button" style={styles.shareBtn} onPress={shareCsv} disabled={rows.length === 0}>
-          <Ionicons name="share-outline" size={18} color="#082f49" />
-          <Text style={styles.shareBtnText}>Compartir resumen CSV al contador</Text>
-        </Pressable>
+        <ActionButton style={styles.shareBtn} onPress={shareCsv} disabled={loadError || rows.length === 0}
+          label="Compartir resumen CSV al contador"
+          textStyle={styles.shareBtnText}
+          icon={<Ionicons aria-hidden name="share-outline" size={18} color={theme.onPrimary} />}
+        />
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadData();
+            }}
+          />
         ) : rows.length === 0 ? (
-          <Text style={styles.empty}>No hay fichadas en el período {month}.</Text>
+          <EmptyState text={`No hay fichadas en ${formatMonth(month)}.`} />
         ) : (
           rows.map((row) => (
             <View key={row.userId} style={styles.card}>
@@ -157,7 +176,7 @@ export default function LiquidacionScreen() {
                 {row.summary.restAlerts > 0 ? (
                   <View style={styles.alertPill}>
                     <Text style={styles.alertPillText}>
-                      {row.summary.restAlerts} alerta(s) &lt;12h
+                      {row.summary.restAlerts} descanso(s) de menos de 12 h
                     </Text>
                   </View>
                 ) : null}
@@ -170,7 +189,7 @@ export default function LiquidacionScreen() {
                 <Text style={[styles.stat, { color: theme.warning }]}>
                   100%: {row.summary.extra100Hours.toFixed(1)}h
                 </Text>
-                <Text style={styles.stat}>Noct.: {row.summary.nightHours.toFixed(1)}h</Text>
+                <Text style={styles.stat}>Nocturnas: {row.summary.nightHours.toFixed(1)}h</Text>
               </View>
             </View>
           ))
@@ -195,9 +214,10 @@ const styles = StyleSheet.create({
     borderColor: theme.border,
     padding: 8,
   },
-  monthBtn: { padding: 8, borderRadius: 10, backgroundColor: theme.surface },
+  monthBtn: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center", padding: 8, borderRadius: 10, backgroundColor: theme.surface },
   monthText: { color: theme.text, fontSize: 17, fontWeight: "800" },
   shareBtn: {
+    minHeight: TOUCH,
     backgroundColor: theme.primary,
     borderRadius: 12,
     paddingVertical: 13,
@@ -206,7 +226,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  shareBtnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
+  shareBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   card: {
     backgroundColor: theme.card,
     borderRadius: 14,
@@ -215,7 +235,7 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 8,
   },
-  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  cardHeader: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "space-between", alignItems: "center" },
   cardTitle: { color: theme.text, fontSize: 15, fontWeight: "700" },
   alertPill: {
     backgroundColor: theme.dangerSoft,
@@ -223,8 +243,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 999,
   },
-  alertPillText: { color: theme.danger, fontSize: 11, fontWeight: "700" },
+  alertPillText: { color: theme.danger, fontSize: 12, fontWeight: "700" },
   statsRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  stat: { color: theme.muted, fontSize: 13, fontWeight: "600" },
-  empty: { color: theme.muted, fontSize: 14, paddingVertical: 14 },
+  stat: { fontVariant: ["tabular-nums"], color: theme.muted, fontSize: 13, fontWeight: "600" },
 });

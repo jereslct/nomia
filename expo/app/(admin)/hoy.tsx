@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   RefreshControl,
@@ -19,6 +18,9 @@ import {
   formatArDateTime,
   formatRecordTypeLabel,
 } from "@/lib/laborSummary";
+import { StatusBadge, TOUCH } from "@/components/ui";
+import { flagReasonLabel } from "@/lib/labels";
+import { ActionButton, ErrorState, LoadingList } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type LocationRow = { id: string; name: string; is_active: boolean };
@@ -33,6 +35,7 @@ export default function HoyScreen() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!organizationId) {
@@ -44,7 +47,7 @@ export default function HoyScreen() {
       const todayStart = currentArTodayStartIso();
       const since48h = new Date(Date.now() - 48 * 3600_000).toISOString();
 
-      const [{ data: locs }, { data: recs }, { data: members }] = await Promise.all([
+      const [locRes, recRes, memberRes] = await Promise.all([
         supabase
           .from("locations")
           .select("id, name, is_active")
@@ -62,6 +65,13 @@ export default function HoyScreen() {
           .eq("organization_id", organizationId)
           .eq("status", "accepted"),
       ]);
+
+      const failed = [locRes, recRes, memberRes].some((res) => res.error);
+      setLoadError(failed);
+      if (failed) return;
+      const locs = locRes.data;
+      const recs = recRes.data;
+      const members = memberRes.data;
 
       const activeLocs = ((locs as LocationRow[] | null) ?? []).filter((l) => l.is_active);
       const locIds = new Set(activeLocs.map((l) => l.id));
@@ -100,6 +110,8 @@ export default function HoyScreen() {
         }
         setNames(map);
       }
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -213,48 +225,29 @@ export default function HoyScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Hoy en mi local</Text>
+            <Text role="heading" style={styles.title}>Hoy en mi local</Text>
             <Text style={styles.subtitle}>Estado en tiempo real de tus sucursales</Text>
           </View>
           <Pressable accessibilityRole="button" style={styles.switchBtn} onPress={() => setViewAsEmployee(true)}>
-            <Ionicons name="qr-code-outline" size={16} color={theme.primary} />
+            <Ionicons aria-hidden name="qr-code-outline" size={16} color={theme.primary} />
             <Text style={styles.switchBtnText}>Fichar</Text>
           </Pressable>
         </View>
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadData();
+            }}
+          />
         ) : (
           <>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Semáforo de apertura</Text>
-              {branchStatus.length === 0 ? (
-                <Text style={styles.empty}>No hay sucursales activas configuradas.</Text>
-              ) : (
-                branchStatus.map(({ loc, activeCount, pausedCount, opened }) => (
-                  <View key={loc.id} style={styles.card}>
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: opened ? theme.success : theme.warning },
-                      ]}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle}>{loc.name}</Text>
-                      <Text style={styles.cardMeta}>
-                        {opened
-                          ? `${activeCount} presente(s) · ${pausedCount} en pausa`
-                          : "Sin aperturas registradas hoy"}
-                      </Text>
-                    </View>
-                  </View>
-                ))
-              )}
-            </View>
-
             {flagged.length > 0 || forgotten.length > 0 ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: theme.warning }]}>
+                <Text role="heading" style={[styles.sectionTitle, { color: theme.warning }]}>
                   Alertas para resolver ({flagged.length + forgotten.length})
                 </Text>
 
@@ -266,26 +259,24 @@ export default function HoyScreen() {
                       </Text>
                       <Text style={styles.cardMeta}>
                         {formatArDateTime(rec.recorded_at)} hs ·{" "}
-                        {rec.flag_reason ?? "Requiere visado"}
+                        {rec.flag_reason ? flagReasonLabel(rec.flag_reason) : "Para revisar"}
                       </Text>
                     </View>
                     <View style={styles.actionRow}>
-                      <Pressable accessibilityRole="button"
+                      <ActionButton
                         style={[styles.actionBtn, { backgroundColor: theme.successSoft }]}
+                        aria-label={`Aprobar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
                         onPress={() => reviewFlagged(rec, true)}
-                      >
-                        <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
-                          Aprobar
-                        </Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button"
+                        label="Aprobar"
+                        textStyle={{ color: theme.success, fontWeight: "700", fontSize: 12 }}
+                      />
+                      <ActionButton
                         style={[styles.actionBtn, { backgroundColor: theme.dangerSoft }]}
+                        aria-label={`Rechazar la fichada de ${names[rec.user_id] ?? "Empleado"}`}
                         onPress={() => reviewFlagged(rec, false)}
-                      >
-                        <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
-                          Rechazar
-                        </Text>
-                      </Pressable>
+                        label="Rechazar"
+                        textStyle={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}
+                      />
                     </View>
                   </View>
                 ))}
@@ -300,27 +291,50 @@ export default function HoyScreen() {
                         Entrada abierta desde {formatArDateTime(rec.recorded_at)} hs
                       </Text>
                     </View>
-                    <Pressable accessibilityRole="button"
+                    <ActionButton
                       style={[styles.actionBtn, { backgroundColor: theme.primarySoft }]}
+                      aria-label={`Cerrar salida de ${names[rec.user_id] ?? "Empleado"}`}
                       onPress={() => closeForgottenExit(rec)}
-                    >
-                      <Text style={{ color: theme.primary, fontWeight: "700", fontSize: 12 }}>
-                        Cerrar salida ahora
-                      </Text>
-                    </Pressable>
+                      label="Cerrar salida ahora"
+                      textStyle={{ color: theme.primary, fontWeight: "700", fontSize: 12 }}
+                    />
                   </View>
                 ))}
               </View>
             ) : null}
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Movimientos de hoy ({todayRecords.length})</Text>
+              <Text role="heading" style={styles.sectionTitle}>Aperturas de hoy</Text>
+              {branchStatus.length === 0 ? (
+                <Text style={styles.empty}>No hay sucursales activas configuradas.</Text>
+              ) : (
+                branchStatus.map(({ loc, activeCount, pausedCount, opened }) => (
+                  <View key={loc.id} style={styles.card}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>{loc.name}</Text>
+                      <Text style={styles.cardMeta}>
+                        {opened
+                          ? `${activeCount} presente(s) · ${pausedCount} en pausa`
+                          : "Sin aperturas registradas hoy"}
+                      </Text>
+                    </View>
+                    <StatusBadge
+                      tone={opened ? "success" : "pending"}
+                      label={opened ? "Abierto" : "Sin abrir"}
+                    />
+                  </View>
+                ))
+              )}
+            </View>
+
+            <View style={styles.section}>
+              <Text role="heading" style={styles.sectionTitle}>Movimientos de hoy ({todayRecords.length})</Text>
               {todayRecords.length === 0 ? (
                 <Text style={styles.empty}>Aún no hubo fichadas en el día de hoy.</Text>
               ) : (
                 todayRecords.slice(0, 30).map((rec) => (
                   <View key={rec.id} style={styles.card}>
-                    <Ionicons
+                    <Ionicons aria-hidden
                       name={
                         rec.record_type === "entrada"
                           ? "log-in-outline"
@@ -359,6 +373,8 @@ const styles = StyleSheet.create({
   title: { color: theme.text, fontSize: 23, fontWeight: "800" },
   subtitle: { color: theme.muted, fontSize: 13, marginTop: 2 },
   switchBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -387,11 +403,12 @@ const styles = StyleSheet.create({
     padding: 13,
     gap: 10,
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
   cardTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   cardMeta: { color: theme.muted, fontSize: 12, marginTop: 2 },
   actionRow: { flexDirection: "row", gap: 8 },
   actionBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,

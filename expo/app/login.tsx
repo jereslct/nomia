@@ -6,12 +6,13 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/lib/authContext";
+import { TOUCH } from "@/components/ui";
+import { Field, useAnnounce } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 export default function LoginScreen() {
@@ -20,17 +21,29 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  useAnnounce(error);
 
   const handleLogin = async () => {
     setError(null);
     if (!email.trim() || !password) {
-      setError("Completá tu correo y contraseña.");
+      setFieldErrors({
+        email: email.trim() ? undefined : "Escribí tu correo.",
+        password: password ? undefined : "Escribí tu contraseña.",
+      });
       return;
     }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const res = await signIn(email, password);
-      if (res.error) setError(res.error);
+      if (res.error) {
+        setError(
+          res.error === "Invalid login credentials"
+            ? "El correo o la contraseña no son correctos."
+            : res.error,
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -44,9 +57,9 @@ export default function LoginScreen() {
       >
         <View style={styles.brandBox}>
           <View style={styles.logoBadge}>
-            <Ionicons name="qr-code-outline" size={32} color="#082f49" />
+            <Ionicons aria-hidden name="qr-code-outline" size={32} color={theme.onPrimary} />
           </View>
-          <Text style={styles.brand}>Nomia</Text>
+          <Text role="heading" style={styles.brand}>Nomia</Text>
           <Text style={styles.subtitle}>
             Asistencia y recibos de tu equipo en un solo lugar
           </Text>
@@ -54,31 +67,35 @@ export default function LoginScreen() {
 
         <View style={styles.card}>
           <Text style={styles.label}>Correo electrónico</Text>
-          <TextInput
+          <Field
             style={styles.input}
             placeholder="nombre@empresa.com"
-            placeholderTextColor={theme.muted}
+            aria-label="Correo electrónico"
             value={email}
             onChangeText={setEmail}
+            error={fieldErrors.email}
+            onSubmitEditing={handleLogin}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
           />
 
           <Text style={[styles.label, { marginTop: 14 }]}>Contraseña</Text>
-          <TextInput
+          <Field
             style={styles.input}
             placeholder="Tu contraseña"
-            placeholderTextColor={theme.muted}
+            aria-label="Contraseña"
             value={password}
             onChangeText={setPassword}
+            error={fieldErrors.password}
+            onSubmitEditing={handleLogin}
             secureTextEntry
-            autoComplete="password"
+            autoComplete="current-password"
           />
 
           {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle-outline" size={16} color={theme.danger} />
+            <View style={styles.errorBox} role="alert">
+              <Ionicons aria-hidden name="alert-circle-outline" size={16} color={theme.danger} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
@@ -89,7 +106,7 @@ export default function LoginScreen() {
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color="#082f49" />
+              <ActivityIndicator color={theme.onPrimary} aria-label="Ingresando" />
             ) : (
               <Text style={styles.buttonText}>Ingresar</Text>
             )}
@@ -127,11 +144,12 @@ const styles = StyleSheet.create({
   },
   label: { color: theme.text, fontSize: 13, fontWeight: "600", marginBottom: 6 },
   input: {
-    backgroundColor: theme.surface,
+    minHeight: TOUCH,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
@@ -147,6 +165,8 @@ const styles = StyleSheet.create({
   },
   errorText: { color: theme.danger, fontSize: 13, flex: 1 },
   button: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     marginTop: 18,
     backgroundColor: theme.primary,
     borderRadius: 12,
@@ -154,6 +174,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: "#082f49", fontSize: 16, fontWeight: "700" },
+  buttonText: { color: theme.onPrimary, fontSize: 16, fontWeight: "700" },
   helper: { color: theme.muted, fontSize: 12, textAlign: "center", marginTop: 14, lineHeight: 17 },
 });

@@ -22,6 +22,8 @@ import {
   type AttendanceEventChoice,
   enqueueOfflineScan,
 } from "@/lib/offlineQueue";
+import { TOUCH } from "@/components/ui";
+import { useAnnounce } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type FeedbackState =
@@ -32,9 +34,9 @@ type FeedbackState =
   | null;
 
 const EVENTS: { id: AttendanceEventChoice; label: string }[] = [
-  { id: "auto", label: "Auto" },
-  { id: "pausa_inicio", label: "Iniciar Pausa" },
-  { id: "pausa_fin", label: "Fin Pausa" },
+  { id: "auto", label: "Automático" },
+  { id: "pausa_inicio", label: "Iniciar pausa" },
+  { id: "pausa_fin", label: "Fin de pausa" },
   { id: "salida", label: "Salida" },
 ];
 
@@ -51,6 +53,7 @@ export default function FicharScreen() {
   const [processing, setProcessing] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [manualCode, setManualCode] = useState("");
+  useAnnounce(processing ? "Registrando fichada" : feedback ? `${feedback.title}. ${feedback.detail}` : null);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
   const processQrCode = useCallback(
@@ -115,7 +118,7 @@ export default function FicharScreen() {
             kind: isFlagged ? "flagged" : "verified",
             title: isFlagged ? `${label} registrada con alerta` : `${label} confirmada`,
             detail: isFlagged
-              ? `${hora} hs · Quedó marcada para visado del encargado en 1 toque.`
+              ? `${hora} hs · Tu encargado la va a revisar.`
               : `${hora} hs · ${payload.message ?? "Asistencia verificada correctamente."}`,
           });
           setManualCode("");
@@ -152,7 +155,7 @@ export default function FicharScreen() {
         setFeedback({
           kind: "offline",
           title: "Fichada guardada sin conexión",
-          detail: `${formatArTime(capturedAt)} hs · Cifrada en tu teléfono. Se sincronizará sola cuando vuelva la señal.`,
+          detail: `${formatArTime(capturedAt)} hs · Quedó en tu teléfono y se envía sola cuando vuelva la señal.`,
         });
         setManualCode("");
       } catch {
@@ -167,7 +170,7 @@ export default function FicharScreen() {
         setFeedback({
           kind: "offline",
           title: "Fichada guardada sin conexión",
-          detail: `${formatArTime(capturedAt)} hs · Cifrada en tu teléfono. Se sincronizará sola cuando vuelva la señal.`,
+          detail: `${formatArTime(capturedAt)} hs · Quedó en tu teléfono y se envía sola cuando vuelva la señal.`,
         });
         setManualCode("");
       } finally {
@@ -182,24 +185,26 @@ export default function FicharScreen() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>
+            <Text role="heading" style={styles.greeting}>
               Hola, {profile?.full_name?.split(" ")[0] ?? "equipo"}
             </Text>
             <Text style={styles.subtitle}>Escaneá el QR de tu sucursal</Text>
           </View>
           {isAdmin ? (
             <Pressable accessibilityRole="button" style={styles.switchBtn} onPress={() => setViewAsEmployee(false)}>
-              <Ionicons name="shield-outline" size={16} color={theme.primary} />
+              <Ionicons aria-hidden name="shield-outline" size={16} color={theme.primary} />
               <Text style={styles.switchBtnText}>Dueño</Text>
             </Pressable>
           ) : null}
         </View>
 
-        <View style={styles.chipsRow}>
+        <View style={styles.chipsRow} role="radiogroup" aria-label="Tipo de fichada">
           {EVENTS.map((ev) => {
             const active = desiredEvent === ev.id;
             return (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                role="radio"
+                aria-checked={active}
                 key={ev.id}
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => setDesiredEvent(ev.id)}
@@ -213,17 +218,17 @@ export default function FicharScreen() {
         <View style={styles.scannerBox}>
           {Platform.OS === "web" ? (
             <View style={styles.permissionBox}>
-              <Ionicons name="qr-code-outline" size={48} color={theme.primary} />
+              <Ionicons aria-hidden name="qr-code-outline" size={48} color={theme.primary} />
               <Text style={styles.permissionTitle}>Cámara nativa en iOS / Android</Text>
               <Text style={styles.permissionText}>
                 En la vista web podés probar el fichaje pegando un código QR abajo.
               </Text>
             </View>
           ) : !permission ? (
-            <ActivityIndicator color={theme.primary} />
+            <ActivityIndicator color={theme.primary} aria-label="Cargando la cámara" />
           ) : !permission.granted ? (
             <View style={styles.permissionBox}>
-              <Ionicons name="camera-outline" size={48} color={theme.primary} />
+              <Ionicons aria-hidden name="camera-outline" size={48} color={theme.primary} />
               <Text style={styles.permissionTitle}>Activá la cámara</Text>
               <Text style={styles.permissionText}>
                 Solo la usamos para leer el código QR de asistencia. Nunca grabamos audio.
@@ -251,60 +256,64 @@ export default function FicharScreen() {
           ) : null}
         </View>
 
-        {feedback ? (
-          <View
-            style={[
-              styles.feedbackCard,
-              feedback.kind === "verified" && { backgroundColor: theme.successSoft, borderColor: theme.success },
-              feedback.kind === "flagged" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
-              feedback.kind === "offline" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
-              feedback.kind === "error" && { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
-            ]}
-          >
-            <Ionicons
-              name={
-                feedback.kind === "verified"
-                  ? "checkmark-circle"
-                  : feedback.kind === "error"
-                    ? "close-circle"
-                    : "alert-circle"
-              }
-              size={24}
-              color={
-                feedback.kind === "verified"
-                  ? theme.success
-                  : feedback.kind === "error"
-                    ? theme.danger
-                    : theme.warning
-              }
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.feedbackTitle}>{feedback.title}</Text>
-              <Text style={styles.feedbackDetail}>{feedback.detail}</Text>
+        <View aria-live="assertive" style={feedback ? null : styles.detached}>
+          {feedback ? (
+            <View
+              style={[
+                styles.feedbackCard,
+                feedback.kind === "verified" && { backgroundColor: theme.successSoft, borderColor: theme.success },
+                feedback.kind === "flagged" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
+                feedback.kind === "offline" && { backgroundColor: theme.warningSoft, borderColor: theme.warning },
+                feedback.kind === "error" && { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
+              ]}
+            >
+              <Ionicons aria-hidden
+                name={
+                  feedback.kind === "verified"
+                    ? "checkmark-circle"
+                    : feedback.kind === "error"
+                      ? "close-circle"
+                      : "alert-circle"
+                }
+                size={40}
+                color={
+                  feedback.kind === "verified"
+                    ? theme.success
+                    : feedback.kind === "error"
+                      ? theme.danger
+                      : theme.warning
+                }
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.feedbackTitle}>{feedback.title}</Text>
+                <Text style={styles.feedbackDetail}>{feedback.detail}</Text>
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
 
         <View style={styles.privacyNote}>
-          <Ionicons name="shield-checkmark-outline" size={16} color={theme.success} />
+          <Ionicons aria-hidden name="shield-checkmark-outline" size={16} color={theme.success} />
           <Text style={styles.privacyText}>
-            Ubicación solo 1 segundo al escanear un Cartel QR. Cero rastreo 24/7 y cero micrófono.
+            Usamos tu ubicación solo un momento, al escanear el cartel QR. No te seguimos ni usamos el micrófono.
           </Text>
         </View>
 
         <View style={styles.manualCard}>
-          <Text style={styles.manualLabel}>Respaldo: ingreso manual de código</Text>
+          <Text style={styles.manualLabel}>¿No funciona la cámara? Escribí el código</Text>
           <View style={styles.manualRow}>
             <TextInput
               style={styles.manualInput}
-              placeholder="nomia:... o nomia-static:..."
+              placeholder="Código del QR"
               placeholderTextColor={theme.muted}
+              aria-label="Código del QR"
               value={manualCode}
               onChangeText={setManualCode}
               autoCapitalize="none"
             />
             <Pressable accessibilityRole="button"
-              style={styles.manualBtn}
+              style={[styles.manualBtn, (processing || !manualCode.trim()) && { opacity: 0.6 }]}
+              aria-disabled={processing || !manualCode.trim()}
               onPress={() => processQrCode(manualCode)}
               disabled={processing || !manualCode.trim()}
             >
@@ -313,7 +322,7 @@ export default function FicharScreen() {
           </View>
           {pendingOfflineCount > 0 ? (
             <Text style={styles.offlineHint}>
-              Tenés {pendingOfflineCount} fichada(s) en cola cifrada esperando señal.
+              Tenés {pendingOfflineCount} fichada(s) sin enviar, esperando señal.
             </Text>
           ) : null}
         </View>
@@ -329,6 +338,8 @@ const styles = StyleSheet.create({
   greeting: { color: theme.text, fontSize: 22, fontWeight: "800" },
   subtitle: { color: theme.muted, fontSize: 13, marginTop: 2 },
   switchBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -340,6 +351,8 @@ const styles = StyleSheet.create({
   switchBtnText: { color: theme.primary, fontWeight: "700", fontSize: 12 },
   chipsRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   chip: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.card,
     borderWidth: 1,
     borderColor: theme.border,
@@ -349,7 +362,7 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
   chipText: { color: theme.muted, fontWeight: "600", fontSize: 13 },
-  chipTextActive: { color: "#082f49", fontWeight: "700" },
+  chipTextActive: { color: theme.onPrimary, fontWeight: "700" },
   scannerBox: {
     height: 310,
     borderRadius: 20,
@@ -364,20 +377,22 @@ const styles = StyleSheet.create({
   permissionTitle: { color: theme.text, fontSize: 17, fontWeight: "700", textAlign: "center" },
   permissionText: { color: theme.muted, fontSize: 13, textAlign: "center", lineHeight: 18 },
   permBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     marginTop: 6,
     backgroundColor: theme.primary,
     paddingHorizontal: 20,
     paddingVertical: 11,
     borderRadius: 12,
   },
-  permBtnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
+  permBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   processingOverlay: {
     position: "absolute",
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(11, 17, 32, 0.78)",
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
@@ -391,8 +406,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  feedbackTitle: { color: theme.text, fontWeight: "700", fontSize: 15 },
-  feedbackDetail: { color: theme.text, opacity: 0.9, fontSize: 13, marginTop: 2 },
+  feedbackTitle: { color: theme.text, fontWeight: "800", fontSize: 22 },
+  feedbackDetail: { color: theme.text, fontSize: 16, marginTop: 4 },
+  detached: { position: "absolute" },
   privacyNote: {
     flexDirection: "row",
     alignItems: "center",
@@ -415,20 +431,24 @@ const styles = StyleSheet.create({
   manualLabel: { color: theme.muted, fontSize: 12, fontWeight: "600" },
   manualRow: { flexDirection: "row", gap: 8 },
   manualInput: {
+    minHeight: TOUCH,
     flex: 1,
-    backgroundColor: theme.surface,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
   },
   manualBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.primary,
     borderRadius: 10,
     paddingHorizontal: 16,
-    justifyContent: "center",
   },
-  manualBtnText: { color: "#082f49", fontWeight: "700", fontSize: 13 },
+  manualBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 13 },
   offlineHint: { color: theme.warning, fontSize: 12, fontWeight: "600" },
 });

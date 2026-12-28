@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -8,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +15,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/authContext";
 import { countWeekdaysInclusive } from "@/lib/laborSummary";
+import { SectionTabs, StatusBadge, TOUCH } from "@/components/ui";
+import { absenceTypeLabel, formatDate, statusLabel } from "@/lib/labels";
+import { ActionButton, EmptyState, ErrorState, Field, functionErrorMessage, LoadingList, Notice, type NoticeMessage } from "@/components/feedback";
 import { theme } from "@/lib/theme";
 
 type Section = "recibos" | "vacaciones" | "faltas" | "legajo";
@@ -69,6 +70,7 @@ export default function CarpetaScreen() {
   const [section, setSection] = useState<Section>("recibos");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const [stubs, setStubs] = useState<PayStubRow[]>([]);
   const [vacations, setVacations] = useState<VacationRow[]>([]);
@@ -81,6 +83,9 @@ export default function CarpetaScreen() {
   const [vacReason, setVacReason] = useState("");
   const [docTitle, setDocTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dateErrors, setDateErrors] = useState<{ start?: string; end?: string }>({});
+  const [vacNotice, setVacNotice] = useState<NoticeMessage>(null);
+  const [docNotice, setDocNotice] = useState<NoticeMessage>(null);
 
   const loadAll = useCallback(async () => {
     if (!user || !organizationId) {
@@ -125,6 +130,10 @@ export default function CarpetaScreen() {
           .order("created_at", { ascending: false }),
       ]);
 
+      const failed = [sRes, vRes, bRes, aRes, dRes].some((res) => res.error);
+      setLoadError(failed);
+      if (failed) return;
+
       setStubs((sRes.data as PayStubRow[] | null) ?? []);
       setVacations((vRes.data as VacationRow[] | null) ?? []);
       if (bRes.data) {
@@ -132,6 +141,8 @@ export default function CarpetaScreen() {
       }
       setAbsences((aRes.data as AbsenceRow[] | null) ?? []);
       setDocs((dRes.data as DocumentRow[] | null) ?? []);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -161,9 +172,18 @@ export default function CarpetaScreen() {
     if (!user || !organizationId) return;
     const days = countWeekdaysInclusive(vacStart.trim(), vacEnd.trim());
     if (days <= 0) {
-      Alert.alert("Fechas inválidas", "Ingresá fechas en formato YYYY-MM-DD (días hábiles lunes a viernes).");
+      const valid = (value: string) => Number.isFinite(new Date(`${value.trim()}T12:00:00Z`).getTime());
+      const format = "Escribí la fecha así: 2027-01-15.";
+      setVacNotice(null);
+      setDateErrors(
+        !valid(vacStart) || !valid(vacEnd)
+          ? { start: valid(vacStart) ? undefined : format, end: valid(vacEnd) ? undefined : format }
+          : { end: "Tiene que ser posterior al inicio e incluir algún día de lunes a viernes." },
+      );
       return;
     }
+    setDateErrors({});
+    setVacNotice(null);
     setBusy(true);
     try {
       const { error } = await supabase.from("vacation_requests").insert({
@@ -176,13 +196,13 @@ export default function CarpetaScreen() {
         status: "pending",
       });
       if (error) {
-        Alert.alert("No se pudo enviar", error.message);
+        setVacNotice({ tone: "error", text: `No se pudo enviar. ${error.message}` });
         return;
       }
       setVacStart("");
       setVacEnd("");
       setVacReason("");
-      Alert.alert("Solicitud enviada", `Se solicitaron ${days} día(s) hábiles.`);
+      setVacNotice({ tone: "success", text: `Solicitud enviada: ${days} día(s) hábiles.` });
       loadAll();
     } finally {
       setBusy(false);
@@ -204,6 +224,7 @@ export default function CarpetaScreen() {
     if (picked.canceled || !picked.assets?.[0]) return;
     const asset = picked.assets[0];
 
+    setDocNotice(null);
     setBusy(true);
     try {
       const form = new FormData();
@@ -222,12 +243,14 @@ export default function CarpetaScreen() {
 
       const path = (data as { path?: string; error?: string } | null)?.path;
       if (error || !path) {
-        Alert.alert("No se pudo subir", (data as { error?: string } | null)?.error ?? error?.message ?? "Intentá de nuevo.");
+        const text = `No se pudo subir. ${await functionErrorMessage(data, error)}`;
+        if (absenceId) Alert.alert("No se pudo subir", text);
+        else setDocNotice({ tone: "error", text });
         return;
       }
 
       if (bucket === "absence-certificates" && absenceId) {
-        await supabase
+        const { error: linkError } = await supabase
           .from("absences")
           .update({
             certificate_url: path,
@@ -236,8 +259,13 @@ export default function CarpetaScreen() {
             status: "pending",
           })
           .eq("id", absenceId);
+        if (linkError) {
+          Alert.alert("No se pudo adjuntar", linkError.message);
+          return;
+        }
+        Alert.alert("Archivo subido", "Quedó disponible para revisión de RRHH.");
       } else {
-        await supabase.from("employee_documents").insert({
+        const { error: insertError } = await supabase.from("employee_documents").insert({
           organization_id: organizationId,
           user_id: user.id,
           uploaded_by: user.id,
@@ -248,10 +276,14 @@ export default function CarpetaScreen() {
           file_size: asset.size ?? 0,
           status: "pending",
         });
+        if (insertError) {
+          setDocNotice({ tone: "error", text: `No se pudo guardar. ${insertError.message}` });
+          return;
+        }
         setDocTitle("");
+        setDocNotice({ tone: "success", text: "Archivo subido. Quedó para revisión de RRHH." });
       }
 
-      Alert.alert("Archivo subido", "Quedó disponible para revisión de RRHH.");
       loadAll();
     } finally {
       setBusy(false);
@@ -280,31 +312,26 @@ export default function CarpetaScreen() {
           />
         }
       >
-        <Text style={styles.title}>Mi Carpeta</Text>
-        <View style={styles.tabRow}>
-          {tabs.map((t) => (
-            <Pressable accessibilityRole="button"
-              key={t.id}
-              style={[styles.tab, section === t.id && styles.tabActive]}
-              onPress={() => setSection(t.id)}
-            >
-              <Text style={[styles.tabText, section === t.id && styles.tabTextActive]}>
-                {t.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Text role="heading" style={styles.title}>Mi Carpeta</Text>
+        <SectionTabs label="Secciones de mi carpeta" tabs={tabs} value={section} onChange={setSection} />
 
         {loading ? (
-          <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} />
+          <LoadingList />
+        ) : loadError ? (
+          <ErrorState
+            onRetry={() => {
+              setLoading(true);
+              loadAll();
+            }}
+          />
         ) : section === "recibos" ? (
           <View style={styles.list}>
             {stubs.length === 0 ? (
-              <Text style={styles.empty}>No tenés recibos de sueldo cargados todavía.</Text>
+              <EmptyState text="No tenés recibos de sueldo cargados todavía." />
             ) : (
               stubs.map((s) => (
                 <Pressable accessibilityRole="button" key={s.id} style={styles.card} onPress={() => openStub(s)}>
-                  <Ionicons name="document-text-outline" size={24} color={theme.primary} />
+                  <Ionicons aria-hidden name="document-text-outline" size={24} color={theme.primary} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>
                       Período {String(s.period_month).padStart(2, "0")}/{s.period_year}
@@ -313,7 +340,7 @@ export default function CarpetaScreen() {
                       {s.file_name} · {s.downloaded_at ? "Visto" : "Sin abrir"}
                     </Text>
                   </View>
-                  <Ionicons name="open-outline" size={18} color={theme.muted} />
+                  <Ionicons aria-hidden name="open-outline" size={18} color={theme.muted} />
                 </Pressable>
               ))
             )}
@@ -333,47 +360,58 @@ export default function CarpetaScreen() {
             ) : null}
 
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Nueva solicitud</Text>
-              <TextInput
+              <Text role="heading" style={styles.formTitle}>Nueva solicitud</Text>
+              <Field
                 style={styles.input}
-                placeholder="Inicio (YYYY-MM-DD)"
-                placeholderTextColor={theme.muted}
+                placeholder="Inicio (AAAA-MM-DD)"
+                aria-label="Fecha de inicio, año-mes-día"
                 value={vacStart}
                 onChangeText={setVacStart}
+                error={dateErrors.start}
               />
-              <TextInput
+              <Field
                 style={styles.input}
-                placeholder="Fin (YYYY-MM-DD)"
-                placeholderTextColor={theme.muted}
+                placeholder="Fin (AAAA-MM-DD)"
+                aria-label="Fecha de fin, año-mes-día"
                 value={vacEnd}
                 onChangeText={setVacEnd}
+                error={dateErrors.end}
               />
-              <TextInput
+              <Field
                 style={styles.input}
                 placeholder="Motivo (opcional)"
-                placeholderTextColor={theme.muted}
+                aria-label="Motivo, opcional"
                 value={vacReason}
                 onChangeText={setVacReason}
               />
-              <Pressable accessibilityRole="button" style={styles.btn} onPress={requestVacation} disabled={busy}>
-                <Text style={styles.btnText}>Enviar solicitud</Text>
-              </Pressable>
+              <ActionButton
+                style={styles.btn}
+                onPress={requestVacation}
+                disabled={busy}
+                label="Enviar solicitud"
+                textStyle={styles.btnText}
+              />
+              <Notice notice={vacNotice} />
             </View>
+
+            {vacations.length === 0 ? <EmptyState text="Todavía no pediste vacaciones." /> : null}
 
             {vacations.map((v) => (
               <View key={v.id} style={styles.card}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>
-                    {v.start_date} al {v.end_date} ({v.days_count}d)
+                    {formatDate(v.start_date)} al {formatDate(v.end_date)} ({v.days_count} días)
                   </Text>
-                  <Text style={styles.cardMeta}>Estado: {v.status}</Text>
+                  <StatusBadge status={v.status} />
                 </View>
                 {v.status === "pending" ? (
-                  <Pressable accessibilityRole="button" onPress={() => cancelVacation(v.id)}>
-                    <Text style={{ color: theme.danger, fontWeight: "700", fontSize: 12 }}>
-                      Cancelar
-                    </Text>
-                  </Pressable>
+                  <ActionButton
+                    aria-label={`Cancelar la solicitud del ${formatDate(v.start_date)}`}
+                    style={styles.cancelBtn}
+                    onPress={() => cancelVacation(v.id)}
+                    label="Cancelar"
+                    textStyle={styles.cancelText}
+                  />
                 ) : null}
               </View>
             ))}
@@ -381,23 +419,26 @@ export default function CarpetaScreen() {
         ) : section === "faltas" ? (
           <View style={styles.list}>
             {absences.length === 0 ? (
-              <Text style={styles.empty}>No registrás ausencias.</Text>
+              <EmptyState text="No registrás ausencias." />
             ) : (
               absences.map((a) => (
                 <View key={a.id} style={styles.card}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{a.date} · {a.type}</Text>
+                    <Text style={styles.cardTitle}>
+                      {formatDate(a.date)} · {absenceTypeLabel(a.type)}
+                    </Text>
                     <Text style={styles.cardMeta}>
-                      Estado: {a.status} {a.certificate_url ? "· Con certificado" : ""}
+                      Estado: {statusLabel(a.status)} {a.certificate_url ? "· Con certificado" : ""}
                     </Text>
                   </View>
-                  <Pressable accessibilityRole="button"
+                  <ActionButton
                     style={styles.smallBtn}
+                    aria-label={`Adjuntar certificado a la falta del ${formatDate(a.date)}`}
                     onPress={() => uploadDocument("absence-certificates", a.id)}
                     disabled={busy}
-                  >
-                    <Text style={styles.smallBtnText}>Adjuntar</Text>
-                  </Pressable>
+                    label="Adjuntar"
+                    textStyle={styles.smallBtnText}
+                  />
                 </View>
               ))
             )}
@@ -405,29 +446,32 @@ export default function CarpetaScreen() {
         ) : (
           <View style={styles.list}>
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Subir documento a mi legajo</Text>
-              <TextInput
+              <Text role="heading" style={styles.formTitle}>Subir documento a mi legajo</Text>
+              <Field
                 style={styles.input}
                 placeholder="Título (ej. DNI frente, Alta AFIP)"
-                placeholderTextColor={theme.muted}
+                aria-label="Título del documento"
                 value={docTitle}
                 onChangeText={setDocTitle}
               />
-              <Pressable accessibilityRole="button"
+              <ActionButton
                 style={styles.btn}
                 onPress={() => uploadDocument("employee-documents")}
                 disabled={busy}
-              >
-                <Text style={styles.btnText}>Elegir archivo y subir</Text>
-              </Pressable>
+                label="Elegir archivo y subir"
+                textStyle={styles.btnText}
+              />
+              <Notice notice={docNotice} />
             </View>
+
+            {docs.length === 0 ? <EmptyState text="Todavía no subiste documentos." /> : null}
 
             {docs.map((d) => (
               <View key={d.id} style={styles.card}>
-                <Ionicons name="folder-outline" size={22} color={theme.primary} />
+                <Ionicons aria-hidden name="folder-outline" size={22} color={theme.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>{d.title}</Text>
-                  <Text style={styles.cardMeta}>Estado: {d.status}</Text>
+                  <StatusBadge status={d.status} />
                 </View>
               </View>
             ))}
@@ -442,19 +486,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
   scroll: { padding: 18, gap: 14 },
   title: { color: theme.text, fontSize: 24, fontWeight: "800" },
-  tabRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  tab: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.border,
-  },
-  tabActive: { backgroundColor: theme.primary, borderColor: theme.primary },
-  tabText: { color: theme.muted, fontWeight: "600", fontSize: 12 },
-  tabTextActive: { color: "#082f49", fontWeight: "700" },
   list: { gap: 10 },
+  cancelText: { color: theme.danger, fontWeight: "700", fontSize: 13 },
+  cancelBtn: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 12 },
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -486,27 +520,33 @@ const styles = StyleSheet.create({
   },
   formTitle: { color: theme.text, fontSize: 14, fontWeight: "700" },
   input: {
-    backgroundColor: theme.surface,
+    minHeight: TOUCH,
+    backgroundColor: theme.card,
     color: theme.text,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.inputBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
   },
   btn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
     marginTop: 4,
   },
-  btnText: { color: "#082f49", fontWeight: "700", fontSize: 14 },
+  btnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 14 },
   smallBtn: {
+    minHeight: TOUCH,
+    justifyContent: "center",
     backgroundColor: theme.surface,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
   smallBtnText: { color: theme.primary, fontWeight: "700", fontSize: 12 },
-  empty: { color: theme.muted, fontSize: 14, paddingVertical: 16 },
 });

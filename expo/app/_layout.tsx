@@ -9,6 +9,7 @@ import {
   NEUTRAL_INACTIVE_ORG_MESSAGE,
   NEUTRAL_INACTIVE_ORG_TITLE,
 } from "@/lib/storeCompliance";
+import { TOUCH } from "@/components/ui";
 import { theme } from "@/lib/theme";
 
 function AppGate() {
@@ -54,7 +55,7 @@ function AppGate() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <ActivityIndicator size="large" color={theme.primary} aria-label="Cargando Nomia" />
         <Text style={styles.loadingText}>Cargando Nomia...</Text>
       </View>
     );
@@ -64,13 +65,13 @@ function AppGate() {
     return (
       <SafeAreaView style={styles.center}>
         <View style={styles.gateCard}>
-          <Ionicons name="finger-print" size={56} color={theme.primary} />
-          <Text style={styles.gateTitle}>Sesión protegida</Text>
+          <Ionicons aria-hidden name="finger-print" size={56} color={theme.primary} />
+          <Text role="heading" style={styles.gateTitle}>Sesión protegida</Text>
           <Text style={styles.gateText}>
             Confirmá tu identidad para ingresar rápido y fichar en segundos.
           </Text>
           <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={() => unlockWithBiometrics()}>
-            <Ionicons name="lock-open-outline" size={18} color="#082f49" />
+            <Ionicons aria-hidden name="lock-open-outline" size={18} color={theme.onPrimary} />
             <Text style={styles.primaryBtnText}>Desbloquear con biometría</Text>
           </Pressable>
           <Pressable accessibilityRole="button" style={styles.ghostBtn} onPress={() => signOut()}>
@@ -86,8 +87,8 @@ function AppGate() {
     return (
       <SafeAreaView style={styles.center}>
         <View style={styles.gateCard}>
-          <Ionicons name="business-outline" size={52} color={theme.warning} />
-          <Text style={styles.gateTitle}>{NEUTRAL_INACTIVE_ORG_TITLE}</Text>
+          <Ionicons aria-hidden name="business-outline" size={52} color={theme.warning} />
+          <Text role="heading" style={styles.gateTitle}>{NEUTRAL_INACTIVE_ORG_TITLE}</Text>
           <Text style={styles.gateText}>{NEUTRAL_INACTIVE_ORG_MESSAGE}</Text>
           <Pressable accessibilityRole="button" style={styles.secondaryBtn} onPress={() => signOut()}>
             <Text style={styles.secondaryBtnText}>Cerrar sesión</Text>
@@ -101,15 +102,15 @@ function AppGate() {
     <View style={styles.container}>
       {user && pendingOfflineCount > 0 ? (
         <SafeAreaView edges={["top"]} style={styles.bannerWrap}>
-          <Pressable accessibilityRole="button" style={styles.banner} onPress={() => syncOfflineNow()}>
-            <Ionicons
+          <Pressable accessibilityRole="button" aria-live="polite" style={styles.banner} onPress={() => syncOfflineNow()}>
+            <Ionicons aria-hidden
               name={syncingOffline ? "sync-outline" : "cloud-offline-outline"}
               size={16}
-              color="#fef3c7"
+              color={theme.warning}
             />
             <Text style={styles.bannerText}>
               {syncingOffline
-                ? "Sincronizando fichadas guardadas..."
+                ? "Enviando fichadas guardadas..."
                 : `${pendingOfflineCount} fichada(s) guardada(s) sin conexión · Tocá para reintentar`}
             </Text>
           </Pressable>
@@ -129,7 +130,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <AppGate />
       </AuthProvider>
     </SafeAreaProvider>
@@ -160,6 +161,7 @@ const styles = StyleSheet.create({
   gateTitle: { color: theme.text, fontSize: 21, fontWeight: "700", textAlign: "center" },
   gateText: { color: theme.muted, fontSize: 14, textAlign: "center", lineHeight: 20 },
   primaryBtn: {
+    minHeight: TOUCH,
     marginTop: 8,
     width: "100%",
     backgroundColor: theme.primary,
@@ -170,8 +172,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  primaryBtnText: { color: "#082f49", fontWeight: "700", fontSize: 15 },
+  primaryBtnText: { color: theme.onPrimary, fontWeight: "700", fontSize: 15 },
   secondaryBtn: {
+    minHeight: TOUCH,
     marginTop: 8,
     width: "100%",
     backgroundColor: theme.surface,
@@ -180,17 +183,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   secondaryBtnText: { color: theme.text, fontWeight: "600", fontSize: 15 },
-  ghostBtn: { paddingVertical: 8 },
+  ghostBtn: { minHeight: TOUCH, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 8 },
   ghostBtnText: { color: theme.muted, fontSize: 14 },
-  bannerWrap: { backgroundColor: "#78350f" },
+  bannerWrap: { backgroundColor: theme.warningSoft },
   banner: {
+    minHeight: TOUCH,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: "#78350f",
+    backgroundColor: theme.warningSoft,
   },
-  bannerText: { color: "#fef3c7", fontSize: 12, fontWeight: "600" },
+  bannerText: { color: theme.warning, fontSize: 12, fontWeight: "600" },
 });
